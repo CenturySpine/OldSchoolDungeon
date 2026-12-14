@@ -1,4 +1,4 @@
-export function attachInput({ onMove, onWait, onMenu }) {
+export function attachInput({ onMove, onWait, onMenu, onUse }) {
   const moves = {
     ArrowUp: [0, -1],
     ArrowDown: [0, 1],
@@ -23,6 +23,9 @@ export function attachInput({ onMove, onWait, onMenu }) {
     } else if (k === '.' || k === ' ') {
       e.preventDefault();
       onWait();
+    } else if (k >= '1' && k <= '9') {
+      e.preventDefault();
+      onUse(Number(k) - 1);
     } else if (k === 'Escape') {
       e.preventDefault();
       onMenu();

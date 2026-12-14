@@ -94,6 +94,59 @@ button:disabled {
   padding: 0 16px;
 }
 
+.pseudo-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 320px;
+  margin: 24px auto;
+}
+
+#pseudo-input {
+  background: var(--bg);
+  color: var(--fg);
+  border: 2px solid var(--fg);
+  font-family: inherit;
+  font-size: 18px;
+  padding: 12px 14px;
+  text-align: center;
+}
+
+#pseudo-input:focus {
+  outline: 2px solid var(--fg);
+}
+
+.pseudo-error {
+  text-align: center;
+  min-height: 1.2em;
+  font-size: 14px;
+}
+
+.stats-list {
+  max-width: 640px;
+  margin: 0 auto 16px;
+  max-height: 50vh;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.7;
+  border: 1px solid var(--dim);
+  padding: 8px;
+}
+
+.stat-row .dim {
+  color: var(--dim);
+}
+
+#screen-stats button,
+#screen-stats h2 {
+  text-align: center;
+}
+
+#screen-stats button {
+  display: block;
+  margin: 0 auto;
+}
+
 .help {
   max-width: 640px;
   margin: 0 auto;
@@ -142,6 +195,24 @@ kbd {
 
 #map .unk {
   color: var(--bg);
+}
+
+#inventory {
+  font-size: 13px;
+  margin-bottom: 6px;
+  line-height: 2;
+}
+
+#inventory .dim {
+  color: var(--dim);
+}
+
+.inv-item {
+  font-size: 12px;
+  padding: 2px 8px;
+  margin: 2px 4px 2px 0;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 #log {

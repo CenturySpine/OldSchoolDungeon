@@ -1,6 +1,7 @@
 import { Game } from './game.js';
 import { render } from './render.js';
 import { attachInput } from './input.js';
+import { getPseudo, setPseudo, loadStats, recordSession, MAX_PSEUDO_LEN } from './storage.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -8,7 +9,7 @@ let game = null;
 let paused = false;
 
 function els() {
-  return { stats: $('#stats'), map: $('#map'), log: $('#log') };
+  return { stats: $('#stats'), map: $('#map'), inventory: $('#inventory'), log: $('#log') };
 }
 
 function show(id) {
@@ -18,6 +19,37 @@ function show(id) {
 
 function refreshContinue() {
   $('#btn-continue').disabled = !Game.hasSave();
+}
+
+function refreshMenu() {
+  $('#menu-pseudo').textContent = `Joueur : ${getPseudo() || '—'}`;
+  refreshContinue();
+}
+
+function fmtDuration(sec) {
+  if (!sec || sec < 60) return `${sec || 0}s`;
+  const m = Math.floor(sec / 60);
+  return `${m}min ${sec % 60}s`;
+}
+
+function renderStats() {
+  const stats = loadStats();
+  const wins = stats.filter((s) => s.result === 'won').length;
+  const best = stats.reduce((b, s) => Math.max(b, s.level || 0), 0);
+  $('#stats-summary').textContent =
+    stats.length === 0
+      ? 'Aucune partie enregistrée.'
+      : `${stats.length} partie(s) — ${wins} victoire(s) — meilleur niveau : ${best}`;
+  const rows = [...stats]
+    .reverse()
+    .map((s) => {
+      const d = new Date(s.date);
+      const when = isNaN(d) ? s.date : d.toLocaleString('fr-FR');
+      const res = s.result === 'won' ? 'VICTOIRE' : 'MORT';
+      return `<div class="stat-row"><b>${res}</b> — ${s.pseudo} — niv ${s.level} — ${s.kills} tués — ${s.turns} tours — ${fmtDuration(s.durationSec)} — <span class="dim">${when}</span></div>`;
+    })
+    .join('');
+  $('#stats-list').innerHTML = rows || '<div class="dim">—</div>';
 }
 
 function showPause() {
@@ -53,6 +85,15 @@ function afterAction() {
   if (!game) return;
   render(game, els());
   if (game.state === 'won' || game.state === 'dead') {
+    recordSession({
+      pseudo: getPseudo() || 'inconnu',
+      date: new Date().toISOString(),
+      result: game.state,
+      level: game.player.level,
+      kills: game.kills,
+      turns: game.turn,
+      durationSec: Math.round((Date.now() - (game.startedAt || Date.now())) / 1000),
+    });
     $('#over-title').textContent = game.state === 'won' ? 'VICTOIRE !' : 'VOUS ÊTES MORT';
     $('#over-stats').textContent =
       `Niveau ${game.player.level} — ${game.kills} monstres tués — ${game.turn} tours`;
@@ -78,14 +119,51 @@ attachInput({
     if (paused) hidePause();
     else showPause();
   },
+  onUse: (i) => {
+    if (paused || !game || game.state !== 'playing') return;
+    game.useItem(i);
+    afterAction();
+  },
 });
 
+$('#inventory').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-idx]');
+  if (!btn || paused || !game || game.state !== 'playing') return;
+  game.useItem(Number(btn.dataset.idx));
+  afterAction();
+});
+
+$('#pseudo-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = $('#pseudo-input').value.trim();
+  if (!v) {
+    $('#pseudo-error').textContent = 'Veuillez saisir un pseudo pour jouer.';
+    return;
+  }
+  setPseudo(v);
+  $('#pseudo-input').value = '';
+  $('#pseudo-error').textContent = '';
+  refreshMenu();
+  show('#screen-menu');
+});
+$('#btn-change-pseudo').addEventListener('click', () => {
+  $('#pseudo-input').value = getPseudo() || '';
+  show('#screen-pseudo');
+});
+$('#btn-stats').addEventListener('click', () => {
+  renderStats();
+  show('#screen-stats');
+});
+$('#btn-stats-back').addEventListener('click', () => {
+  show('#screen-menu');
+  refreshMenu();
+});
 $('#btn-new').addEventListener('click', startNew);
 $('#btn-continue').addEventListener('click', continueGame);
 $('#btn-help').addEventListener('click', () => show('#screen-help'));
 $('#btn-help-back').addEventListener('click', () => {
   show('#screen-menu');
-  refreshContinue();
+  refreshMenu();
 });
 $('#btn-resume').addEventListener('click', hidePause);
 $('#btn-save').addEventListener('click', () => {
@@ -99,15 +177,21 @@ $('#btn-save').addEventListener('click', () => {
 $('#btn-new2').addEventListener('click', startNew);
 $('#btn-quit').addEventListener('click', () => {
   show('#screen-menu');
-  refreshContinue();
+  refreshMenu();
 });
 $('#btn-over-new').addEventListener('click', startNew);
 $('#btn-over-menu').addEventListener('click', () => {
   show('#screen-menu');
-  refreshContinue();
+  refreshMenu();
 });
 
-refreshContinue();
+refreshMenu();
+if (!getPseudo()) {
+  show('#screen-pseudo');
+  $('#pseudo-input').focus();
+} else {
+  show('#screen-menu');
+}
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

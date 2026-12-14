@@ -16,15 +16,35 @@
 <body>
   <main id="app">
 
-    <section id="screen-menu" class="screen">
+    <section id="screen-pseudo" class="screen hidden">
+      <h1 class="title">OLD SCHOOL<br>DUNGEON</h1>
+      <p class="subtitle">Entrez votre pseudo pour jouer :</p>
+      <form id="pseudo-form" class="pseudo-form">
+        <input id="pseudo-input" type="text" maxlength="16" placeholder="Votre pseudo" autocomplete="nickname" required>
+        <button type="submit">▶ Jouer</button>
+      </form>
+      <p id="pseudo-error" class="pseudo-error"></p>
+    </section>
+
+    <section id="screen-menu" class="screen hidden">
       <h1 class="title">OLD SCHOOL<br>DUNGEON</h1>
       <p class="subtitle">— un donjon monochrome —</p>
+      <p id="menu-pseudo" class="subtitle"></p>
       <div class="menu-buttons">
         <button id="btn-new">▶ Nouvelle partie</button>
         <button id="btn-continue" disabled>⏵ Continuer</button>
+        <button id="btn-stats">📊 Statistiques</button>
         <button id="btn-help">? Aide</button>
+        <button id="btn-change-pseudo">✏️ Changer de pseudo</button>
       </div>
       <p class="hint">Application installable (PWA) : ajoutez-la à votre écran d’accueil pour y jouer hors-ligne.</p>
+    </section>
+
+    <section id="screen-stats" class="screen hidden">
+      <h2>Statistiques</h2>
+      <p id="stats-summary" class="subtitle"></p>
+      <div id="stats-list" class="stats-list"></div>
+      <button id="btn-stats-back">← Retour</button>
     </section>
 
     <section id="screen-help" class="screen hidden">
@@ -36,11 +56,12 @@
           <li><b>Attendre un tour :</b> <kbd>.</kbd> ou le bouton « . »</li>
           <li><b>Menu pause :</b> <kbd>Échap</kbd> ou ☰ (sauvegarde, nouvelle partie…)</li>
           <li><b>Légende :</b> @ vous · r rat · b chauve-souris · g gobelin · s squelette · o orc · D dragon · &gt; escalier</li>
-          <li><b>Objets :</b> ! potion de soin · ? parchemin de boule de feu · / arme · [ armure</li>
-          <li>Armes et armures se ramassent en marchant dessus et s’équipent si elles sont meilleures.</li>
+          <li><b>Objets :</b> ! potion de soin · ? parchemin de boule de feu · / arme · [ armure · % sac</li>
+          <li><b>Inventaire</b> (taille limitée, affichée sous la carte) : marchez sur un objet pour le ramasser, puis utilisez-le avec les touches <kbd>1</kbd>–<kbd>9</kbd> ou en appuyant dessus — <b>utiliser un objet prend un tour</b>. Les armes/armures s’équipent si elles sont meilleures (l’ancien équipement retourne dans l’inventaire). Les sacs (%) augmentent la taille de l’inventaire.</li>
           <li>Le brouillard de guerre masque les zones jamais explorées ; les zones déjà vues restent visibles en atténué.</li>
           <li><b>Difficulté progressive :</b> les monstres faibles restent près de l’entrée, les plus forts se cachent au fond du donjon ; le niveau de <b>danger</b> augmente aussi avec le temps et la part de carte explorée.</li>
           <li>Sauvegarde automatique à chaque tour dans le stockage local ; « Continuer » recharge la partie.</li>
+          <li>Un pseudo est demandé à l’ouverture (stocké localement) ; les 20 dernières parties sont conservées dans les statistiques (menu « 📊 Statistiques »).</li>
         </ul>
       </div>
       <button id="btn-help-back">← Retour</button>
@@ -49,6 +70,7 @@
     <section id="screen-game" class="screen hidden">
       <div id="stats"></div>
       <pre id="map" aria-label="carte du donjon"></pre>
+      <div id="inventory" aria-label="inventaire"></div>
       <div id="log" aria-live="polite"></div>
       <div id="controls">
         <div class="dpad">

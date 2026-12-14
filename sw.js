@@ -10,6 +10,7 @@ const ASSETS = [
   'js/input.js',
   'js/data.js',
   'js/rng.js',
+  'js/storage.js',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',

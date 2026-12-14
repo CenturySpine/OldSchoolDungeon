@@ -21,3 +21,21 @@ export const ARMORS = [
 
 export const POTION = { name: 'potion de soin', heal: 10 };
 export const SCROLL = { name: 'parchemin de boule de feu', damage: 8 };
+export const BAG = { name: 'sac', slots: 4 };
+
+export function itemLabel(item) {
+  switch (item.kind) {
+    case 'potion':
+      return POTION.name;
+    case 'scroll':
+      return SCROLL.name;
+    case 'bag':
+      return `${BAG.name} (+${BAG.slots} places)`;
+    case 'weapon':
+      return item.ref.name;
+    case 'armor':
+      return item.ref.name;
+    default:
+      return item.kind;
+  }
+}

@@ -1,7 +1,7 @@
 import { MAP_W, MAP_H } from './dungeon.js';
-import { MONSTERS } from './data.js';
+import { MONSTERS, itemLabel } from './data.js';
 
-const ITEM_CHARS = { potion: '!', scroll: '?', weapon: '/', armor: '[' };
+const ITEM_CHARS = { potion: '!', scroll: '?', weapon: '/', armor: '[', bag: '%' };
 
 export function render(game, els) {
   const p = game.player;
@@ -45,6 +45,14 @@ export function render(game, els) {
     html += '\n';
   }
   els.map.innerHTML = html;
+  const inv = p.inventory;
+  els.inventory.innerHTML =
+    `Inventaire ${inv.length}/${p.maxSlots} : ` +
+    (inv.length > 0
+      ? inv
+          .map((it, i) => `<button class="inv-item" data-idx="${i}">${i + 1} ${itemLabel(it)}</button>`)
+          .join(' ')
+      : '<span class="dim">vide</span>');
   els.log.innerHTML = game.messages
     .slice(-8)
     .map((m) => `<div>${m}</div>`)

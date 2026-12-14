@@ -132,6 +132,7 @@ export function generateLevel(rng) {
     const items = [];
     const nPotions = 3 + randInt(rng, 0, 2);
     const nScrolls = 2 + randInt(rng, 0, 1);
+    const nBags = 1 + randInt(rng, 0, 1);
     const weapons = [...WEAPONS].sort(() => rng() - 0.5).slice(0, 3);
     const armors = [...ARMORS].sort(() => rng() - 0.5).slice(0, 2);
     const startRoomFloor = [];
@@ -152,6 +153,10 @@ export function generateLevel(rng) {
     for (let i = 0; i < nScrolls; i++) {
       const p = freeFloor();
       if (p) items.push({ kind: 'scroll', x: p.x, y: p.y });
+    }
+    for (let i = 0; i < nBags; i++) {
+      const p = freeFloor();
+      if (p) items.push({ kind: 'bag', x: p.x, y: p.y });
     }
     for (const w of weapons) {
       const p = freeFloor();

@@ -1,5 +1,5 @@
 import { MAP_W, MAP_H, generateLevel } from './dungeon.js';
-import { MONSTERS, POTION, SCROLL } from './data.js';
+import { MONSTERS, POTION, SCROLL, BAG, itemLabel } from './data.js';
 import { makeRng, randInt } from './rng.js';
 
 export const SAVE_KEY = 'old-school-dungeon-save-v1';
@@ -22,6 +22,8 @@ export class Game {
       baseAtk: 2,
       weapon: null,
       armor: null,
+      inventory: [],
+      maxSlots: 8,
     };
     this.monsters = level.monsters;
     this.items = level.items;
@@ -31,6 +33,7 @@ export class Game {
     this.turn = 0;
     this.kills = 0;
     this.danger = 1;
+    this.startedAt = Date.now();
     this.messages = [];
     this.state = 'playing';
     this.updateFov();
@@ -173,42 +176,86 @@ export class Game {
   }
 
   pickup(item) {
+    const p = this.player;
+    if (p.inventory.length >= p.maxSlots) {
+      this.log('Inventaire plein ! Trouvez un sac (%) pour plus de place.');
+      return;
+    }
     this.items.splice(this.items.indexOf(item), 1);
+    p.inventory.push(item);
+    this.log(`Vous ramassez : ${itemLabel(item)}.`);
+  }
+
+  useItem(index) {
+    if (this.state !== 'playing') return;
+    const inv = this.player.inventory;
+    if (index < 0 || index >= inv.length) return;
+    const item = inv[index];
     if (item.kind === 'potion') {
       const before = this.player.hp;
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + POTION.heal);
       this.log(`Vous buvez une potion de soin (+${this.player.hp - before} PV).`);
+      inv.splice(index, 1);
+      this.endTurn();
     } else if (item.kind === 'scroll') {
-      let hit = 0;
-      for (const m of [...this.monsters]) {
-        if (!this.visible[m.y][m.x]) continue;
-        const spec = MONSTERS[m.type];
-        const dmg = Math.max(1, SCROLL.damage - spec.def);
-        m.hp -= dmg;
-        hit++;
-        if (m.hp <= 0) {
-          this.monsters.splice(this.monsters.indexOf(m), 1);
-          this.kills++;
-          this.log(`Le ${spec.name} est consumé par les flammes. +${spec.xp} XP.`);
-          this.gainXp(spec.xp);
-        }
-      }
-      this.log(hit > 0 ? 'Une boule de feu embrase le donjon !' : 'Le parchemin crépite... rien ne se passe.');
+      this.castScroll();
+      inv.splice(index, 1);
+      this.endTurn();
+    } else if (item.kind === 'bag') {
+      this.player.maxSlots += BAG.slots;
+      this.log(`Vous équipez un nouveau sac : inventaire +${BAG.slots} places (${this.player.maxSlots} max).`);
+      inv.splice(index, 1);
+      this.endTurn();
     } else if (item.kind === 'weapon') {
-      if (!this.player.weapon || item.ref.power > this.player.weapon.power) {
+      const cur = this.player.weapon;
+      if (!cur || item.ref.power > cur.power) {
         this.player.weapon = item.ref;
+        inv.splice(index, 1);
+        if (cur) this.stowOrDrop({ kind: 'weapon', ref: cur });
         this.log(`Vous équipez : ${item.ref.name} (attaque +${item.ref.power}).`);
+        this.endTurn();
       } else {
-        this.log(`Vous laissez tomber la ${item.ref.name} (moins bonne que votre arme).`);
+        this.log(`${item.ref.name} est moins bonne que votre arme actuelle.`);
       }
     } else if (item.kind === 'armor') {
-      if (!this.player.armor || item.ref.def > this.player.armor.def) {
+      const cur = this.player.armor;
+      if (!cur || item.ref.def > cur.def) {
         this.player.armor = item.ref;
+        inv.splice(index, 1);
+        if (cur) this.stowOrDrop({ kind: 'armor', ref: cur });
         this.log(`Vous enfilez : ${item.ref.name} (défense +${item.ref.def}).`);
+        this.endTurn();
       } else {
-        this.log(`Vous laissez la ${item.ref.name} (moins bonne que votre armure).`);
+        this.log(`${item.ref.name} est moins bonne que votre armure actuelle.`);
       }
     }
+  }
+
+  stowOrDrop(item) {
+    if (this.player.inventory.length < this.player.maxSlots) {
+      this.player.inventory.push(item);
+    } else {
+      this.items.push({ ...item, x: this.player.x, y: this.player.y });
+      this.log('Inventaire plein : l’ancien équipement reste au sol.');
+    }
+  }
+
+  castScroll() {
+    let hit = 0;
+    for (const m of [...this.monsters]) {
+      if (!this.visible[m.y][m.x]) continue;
+      const spec = MONSTERS[m.type];
+      const dmg = Math.max(1, SCROLL.damage - spec.def);
+      m.hp -= dmg;
+      hit++;
+      if (m.hp <= 0) {
+        this.monsters.splice(this.monsters.indexOf(m), 1);
+        this.kills++;
+        this.log(`Le ${spec.name} est consumé par les flammes. +${spec.xp} XP.`);
+        this.gainXp(spec.xp);
+      }
+    }
+    this.log(hit > 0 ? 'Une boule de feu embrase le donjon !' : 'Le parchemin crépite... rien ne se passe.');
   }
 
   updateDanger() {
@@ -296,6 +343,7 @@ export class Game {
       turn: this.turn,
       kills: this.kills,
       danger: this.danger,
+      startedAt: this.startedAt,
       tiles: this.tiles,
       explored: this.explored,
       player: this.player,
@@ -311,6 +359,9 @@ export class Game {
     const g = Object.create(Game.prototype);
     Object.assign(g, data);
     if (typeof g.danger !== 'number' || g.danger < 1) g.danger = 1;
+    if (typeof g.startedAt !== 'number') g.startedAt = Date.now();
+    if (!Array.isArray(g.player.inventory)) g.player.inventory = [];
+    if (typeof g.player.maxSlots !== 'number' || g.player.maxSlots < 1) g.player.maxSlots = 8;
     g.rng = makeRng((g.seed ^ 0x9e3779b9) + g.turn * 7919);
     return g;
   }
