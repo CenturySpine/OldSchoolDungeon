@@ -1,0 +1,329 @@
+import { MAP_W, MAP_H, generateLevel } from './dungeon.js';
+import { MONSTERS, POTION, SCROLL } from './data.js';
+import { makeRng, randInt } from './rng.js';
+
+export const SAVE_KEY = 'old-school-dungeon-save-v1';
+const FOV_RADIUS = 8;
+
+export class Game {
+  constructor(seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0) {
+    this.seed = seed >>> 0;
+    this.rng = makeRng(this.seed);
+    const level = generateLevel(this.rng);
+    this.tiles = level.tiles;
+    this.player = {
+      x: level.playerStart.x,
+      y: level.playerStart.y,
+      hp: 20,
+      maxHp: 20,
+      level: 1,
+      xp: 0,
+      xpNext: 10,
+      baseAtk: 2,
+      weapon: null,
+      armor: null,
+    };
+    this.monsters = level.monsters;
+    this.items = level.items;
+    this.stairs = level.stairs;
+    this.explored = Array.from({ length: MAP_H }, () => new Array(MAP_W).fill(false));
+    this.visible = Array.from({ length: MAP_H }, () => new Array(MAP_W).fill(false));
+    this.turn = 0;
+    this.kills = 0;
+    this.messages = [];
+    this.state = 'playing';
+    this.updateFov();
+    this.log('Vous descendez dans le donjon. Trouvez l’escalier « > ».');
+  }
+
+  log(msg) {
+    this.messages.push(msg);
+    if (this.messages.length > 40) this.messages.shift();
+  }
+
+  atk() {
+    return this.player.baseAtk + (this.player.weapon ? this.player.weapon.power : 0);
+  }
+
+  def() {
+    return this.player.armor ? this.player.armor.def : 0;
+  }
+
+  monsterAt(x, y) {
+    return this.monsters.find((m) => m.x === x && m.y === y) || null;
+  }
+
+  itemAt(x, y) {
+    return this.items.find((i) => i.x === x && i.y === y) || null;
+  }
+
+  hasLos(x0, y0, x1, y1) {
+    const dx = Math.abs(x1 - x0);
+    const dy = Math.abs(y1 - y0);
+    const sx = x0 < x1 ? 1 : -1;
+    const sy = y0 < y1 ? 1 : -1;
+    let err = dx - dy;
+    let x = x0;
+    let y = y0;
+    for (;;) {
+      const isStart = x === x0 && y === y0;
+      const isEnd = x === x1 && y === y1;
+      if (!isStart && !isEnd && this.tiles[y][x] === 0) return false;
+      if (isEnd) return true;
+      const e2 = 2 * err;
+      if (e2 > -dy) {
+        err -= dy;
+        x += sx;
+      }
+      if (e2 < dx) {
+        err += dx;
+        y += sy;
+      }
+    }
+  }
+
+  updateFov() {
+    for (let y = 0; y < MAP_H; y++) this.visible[y].fill(false);
+    const p = this.player;
+    for (let dy = -FOV_RADIUS; dy <= FOV_RADIUS; dy++) {
+      for (let dx = -FOV_RADIUS; dx <= FOV_RADIUS; dx++) {
+        if (dx * dx + dy * dy > FOV_RADIUS * FOV_RADIUS) continue;
+        const x = p.x + dx;
+        const y = p.y + dy;
+        if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) continue;
+        if (this.hasLos(p.x, p.y, x, y)) {
+          this.visible[y][x] = true;
+          this.explored[y][x] = true;
+        }
+      }
+    }
+  }
+
+  tryMove(dx, dy) {
+    if (this.state !== 'playing') return;
+    const p = this.player;
+    const nx = p.x + dx;
+    const ny = p.y + dy;
+    if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H || this.tiles[ny][nx] === 0) {
+      return;
+    }
+    const m = this.monsterAt(nx, ny);
+    if (m) {
+      this.playerAttack(m);
+      this.endTurn();
+      return;
+    }
+    p.x = nx;
+    p.y = ny;
+    if (nx === this.stairs.x && ny === this.stairs.y) {
+      this.state = 'won';
+      this.log('Vous trouvez l’escalier. Victoire !');
+      this.save();
+      return;
+    }
+    const item = this.itemAt(nx, ny);
+    if (item) this.pickup(item);
+    this.endTurn();
+  }
+
+  wait() {
+    if (this.state !== 'playing') return;
+    this.endTurn();
+  }
+
+  playerAttack(m) {
+    const spec = MONSTERS[m.type];
+    const dmg = Math.max(1, this.atk() - spec.def + randInt(this.rng, 0, 2));
+    m.hp -= dmg;
+    this.log(`Vous frappez le ${spec.name} (${dmg} dégâts).`);
+    if (m.hp <= 0) {
+      this.monsters.splice(this.monsters.indexOf(m), 1);
+      this.kills++;
+      this.log(`Le ${spec.name} tombe. +${spec.xp} XP.`);
+      this.gainXp(spec.xp);
+    }
+  }
+
+  monsterAttack(m) {
+    const spec = MONSTERS[m.type];
+    const dmg = Math.max(1, spec.atk - this.def() + randInt(this.rng, 0, 2));
+    this.player.hp -= dmg;
+    this.log(`Le ${spec.name} vous inflige ${dmg} dégâts.`);
+    if (this.player.hp <= 0) {
+      this.player.hp = 0;
+      this.state = 'dead';
+      this.log('Vous êtes mort. Le donjon vous engloutit...');
+    }
+  }
+
+  gainXp(n) {
+    const p = this.player;
+    p.xp += n;
+    while (p.xp >= p.xpNext) {
+      p.xp -= p.xpNext;
+      p.level++;
+      p.xpNext = 10 * p.level;
+      p.maxHp += 6;
+      p.hp = p.maxHp;
+      p.baseAtk += 1;
+      this.log(`Niveau ${p.level} ! PV max +6, attaque +1, soins complets.`);
+    }
+  }
+
+  pickup(item) {
+    this.items.splice(this.items.indexOf(item), 1);
+    if (item.kind === 'potion') {
+      const before = this.player.hp;
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + POTION.heal);
+      this.log(`Vous buvez une potion de soin (+${this.player.hp - before} PV).`);
+    } else if (item.kind === 'scroll') {
+      let hit = 0;
+      for (const m of [...this.monsters]) {
+        if (!this.visible[m.y][m.x]) continue;
+        const spec = MONSTERS[m.type];
+        const dmg = Math.max(1, SCROLL.damage - spec.def);
+        m.hp -= dmg;
+        hit++;
+        if (m.hp <= 0) {
+          this.monsters.splice(this.monsters.indexOf(m), 1);
+          this.kills++;
+          this.log(`Le ${spec.name} est consumé par les flammes. +${spec.xp} XP.`);
+          this.gainXp(spec.xp);
+        }
+      }
+      this.log(hit > 0 ? 'Une boule de feu embrase le donjon !' : 'Le parchemin crépite... rien ne se passe.');
+    } else if (item.kind === 'weapon') {
+      if (!this.player.weapon || item.ref.power > this.player.weapon.power) {
+        this.player.weapon = item.ref;
+        this.log(`Vous équipez : ${item.ref.name} (attaque +${item.ref.power}).`);
+      } else {
+        this.log(`Vous laissez tomber la ${item.ref.name} (moins bonne que votre arme).`);
+      }
+    } else if (item.kind === 'armor') {
+      if (!this.player.armor || item.ref.def > this.player.armor.def) {
+        this.player.armor = item.ref;
+        this.log(`Vous enfilez : ${item.ref.name} (défense +${item.ref.def}).`);
+      } else {
+        this.log(`Vous laissez la ${item.ref.name} (moins bonne que votre armure).`);
+      }
+    }
+  }
+
+  endTurn() {
+    if (this.state !== 'playing') return;
+    this.turn++;
+    this.monstersAct();
+    this.updateFov();
+    this.save();
+  }
+
+  monstersAct() {
+    const p = this.player;
+    for (const m of [...this.monsters]) {
+      const spec = MONSTERS[m.type];
+      const dx = p.x - m.x;
+      const dy = p.y - m.y;
+      const dist = Math.max(Math.abs(dx), Math.abs(dy));
+      if (dist === 1) {
+        this.monsterAttack(m);
+        if (this.state !== 'playing') return;
+        continue;
+      }
+      if (dist <= spec.sight && this.hasLos(m.x, m.y, p.x, p.y)) {
+        const sx = Math.sign(dx);
+        const sy = Math.sign(dy);
+        const opts = [];
+        if (sx && sy) opts.push([sx, sy]);
+        if (sx) opts.push([sx, 0]);
+        if (sy) opts.push([0, sy]);
+        for (const [mx, my] of opts) {
+          const nx = m.x + mx;
+          const ny = m.y + my;
+          if (this.freeForMonster(nx, ny)) {
+            m.x = nx;
+            m.y = ny;
+            break;
+          }
+        }
+      } else if (this.rng() < 0.3) {
+        const dirs = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ];
+        const [mx, my] = dirs[randInt(this.rng, 0, 3)];
+        const nx = m.x + mx;
+        const ny = m.y + my;
+        if (this.freeForMonster(nx, ny)) {
+          m.x = nx;
+          m.y = ny;
+        }
+      }
+    }
+  }
+
+  freeForMonster(x, y) {
+    if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return false;
+    if (this.tiles[y][x] === 0) return false;
+    if (this.monsterAt(x, y)) return false;
+    if (this.player.x === x && this.player.y === y) return false;
+    return true;
+  }
+
+  serialize() {
+    return {
+      version: 1,
+      seed: this.seed,
+      turn: this.turn,
+      kills: this.kills,
+      tiles: this.tiles,
+      explored: this.explored,
+      player: this.player,
+      monsters: this.monsters,
+      items: this.items,
+      stairs: this.stairs,
+      state: this.state,
+      messages: this.messages,
+    };
+  }
+
+  static deserialize(data) {
+    const g = Object.create(Game.prototype);
+    Object.assign(g, data);
+    g.rng = makeRng((g.seed ^ 0x9e3779b9) + g.turn * 7919);
+    return g;
+  }
+
+  save() {
+    try {
+      if (this.state !== 'playing') {
+        localStorage.removeItem(SAVE_KEY);
+      } else {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(this.serialize()));
+      }
+    } catch {
+      /* stockage indisponible : on ignore */
+    }
+  }
+
+  static load() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || data.version !== 1 || data.state !== 'playing') return null;
+      return Game.deserialize(data);
+    } catch {
+      return null;
+    }
+  }
+
+  static hasSave() {
+    try {
+      return !!localStorage.getItem(SAVE_KEY);
+    } catch {
+      return false;
+    }
+  }
+}

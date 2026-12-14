@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Old School Dungeon : text RPG de donjon old school, monochrome, jouable hors-ligne.">
+  <title>Old School Dungeon</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="app">
+
+    <section id="screen-menu" class="screen">
+      <h1 class="title">OLD SCHOOL<br>DUNGEON</h1>
+      <p class="subtitle">— un donjon monochrome —</p>
+      <div class="menu-buttons">
+        <button id="btn-new">▶ Nouvelle partie</button>
+        <button id="btn-continue" disabled>⏵ Continuer</button>
+        <button id="btn-help">? Aide</button>
+      </div>
+      <p class="hint">Application installable (PWA) : ajoutez-la à votre écran d’accueil pour y jouer hors-ligne.</p>
+    </section>
+
+    <section id="screen-help" class="screen hidden">
+      <h2>Comment jouer</h2>
+      <div class="help">
+        <p>Explorez le donjon généré aléatoirement à chaque partie, combattez les monstres et trouvez l’escalier <b>&gt;</b>.</p>
+        <ul>
+          <li><b>Déplacement :</b> flèches, ZQSD / WASD, ou pavé tactile</li>
+          <li><b>Attendre un tour :</b> <kbd>.</kbd> ou le bouton « . »</li>
+          <li><b>Menu pause :</b> <kbd>Échap</kbd> ou ☰ (sauvegarde, nouvelle partie…)</li>
+          <li><b>Légende :</b> @ vous · r rat · b chauve-souris · g gobelin · s squelette · o orc · D dragon · &gt; escalier</li>
+          <li><b>Objets :</b> ! potion de soin · ? parchemin de boule de feu · / arme · [ armure</li>
+          <li>Armes et armures se ramassent en marchant dessus et s’équipent si elles sont meilleures.</li>
+          <li>Le brouillard de guerre masque les zones jamais explorées ; les zones déjà vues restent visibles en atténué.</li>
+          <li>Sauvegarde automatique à chaque tour dans le stockage local ; « Continuer » recharge la partie.</li>
+        </ul>
+      </div>
+      <button id="btn-help-back">← Retour</button>
+    </section>
+
+    <section id="screen-game" class="screen hidden">
+      <div id="stats"></div>
+      <pre id="map" aria-label="carte du donjon"></pre>
+      <div id="log" aria-live="polite"></div>
+      <div id="controls">
+        <div class="dpad">
+          <button data-move="0,-1" class="up" aria-label="haut">▲</button>
+          <button data-move="-1,0" class="left" aria-label="gauche">◀</button>
+          <button data-wait class="wait" aria-label="attendre">.</button>
+          <button data-move="1,0" class="right" aria-label="droite">▶</button>
+          <button data-move="0,1" class="down" aria-label="bas">▼</button>
+        </div>
+        <button data-menu class="menu-btn">☰ Menu</button>
+      </div>
+      <div id="pause" class="overlay hidden">
+        <div class="panel">
+          <h2>Pause</h2>
+          <button id="btn-resume">Reprendre</button>
+          <button id="btn-save">Sauvegarder la partie</button>
+          <span id="save-note" class="save-note"></span>
+          <button id="btn-new2">Nouvelle partie</button>
+          <button id="btn-quit">Menu principal</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-over" class="screen hidden">
+      <h1 id="over-title" class="title"></h1>
+      <p id="over-stats" class="subtitle"></p>
+      <div class="menu-buttons">
+        <button id="btn-over-new">▶ Nouvelle partie</button>
+        <button id="btn-over-menu">Menu principal</button>
+      </div>
+    </section>
+
+  </main>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

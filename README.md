@@ -1,0 +1,35 @@
+# Old School Dungeon
+
+Premier jet d’un **text RPG de donjon old school**, en 2D et **monochrome** (phosphore sur fond noir), jouable dans le navigateur comme **PWA** (installable, hors-ligne, PC et mobile).
+
+## Lancer le jeu
+
+Aucun build nécessaire : servez le dossier avec n’importe quel serveur statique, par exemple :
+
+```bash
+python3 -m http.server 8000
+```
+
+puis ouvrez http://localhost:8000 (les PWA nécessitent `localhost` ou HTTPS).
+
+Sur téléphone, utilisez « Ajouter à l’écran d’accueil » pour installer l’app et y jouer hors-ligne.
+
+## Fonctionnalités
+
+- Un donjon **généré aléatoirement à chaque nouvelle partie** (salles + couloirs, un seul niveau)
+- **Brouillard de guerre** : cases visibles en pleine luminosité, cases déjà explorées en atténué, reste noir
+- **Monstres** : rat, chauve-souris, gobelin, squelette, orc, dragon (IA : poursuite si le joueur est visible, errance sinon)
+- **Équipement** : armes (`/`) et armures (`[`) qui s’équipent automatiquement si meilleures, potions de soin (`!`), parchemins de boule de feu (`?`)
+- **Progression** : XP, niveaux (PV max, attaque, soins), barre de stats
+- **Menu principal**, **sauvegarde / rechargement** dans le `localStorage` (auto à chaque tour + bouton « Sauvegarder » dans le menu pause)
+- Contrôles **clavier** (flèches, ZQSD/WASD, `.` attendre, `Échap` menu) et **tactile** (pavé directionnel)
+
+## Stack technique
+
+Vanilla **HTML / CSS / JS (ES modules)**, zéro dépendance, zéro build :
+
+- `index.html` — écrans (menu, aide, jeu, fin de partie)
+- `js/dungeon.js` — génération procédurale du niveau
+- `js/game.js` — moteur (FOV, combat, XP, IA, sérialisation)
+- `js/render.js`, `js/input.js`, `js/main.js` — rendu, entrées, navigation
+- `manifest.webmanifest` + `sw.js` — PWA (installable, cache hors-ligne)
