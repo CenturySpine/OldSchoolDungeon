@@ -34,6 +34,7 @@ export class Game {
     this.kills = 0;
     this.danger = 1;
     this.startedAt = Date.now();
+    this.deathCause = null;
     this.messages = [];
     this.state = 'playing';
     this.updateFov();
@@ -157,7 +158,8 @@ export class Game {
     if (this.player.hp <= 0) {
       this.player.hp = 0;
       this.state = 'dead';
-      this.log('Vous êtes mort. Le donjon vous engloutit...');
+      this.deathCause = { name: spec.name, ch: spec.ch, dmg };
+      this.log(`Mortellement frappé par le ${spec.name} (${dmg} dégâts). Le donjon vous engloutit...`);
     }
   }
 
@@ -344,6 +346,7 @@ export class Game {
       kills: this.kills,
       danger: this.danger,
       startedAt: this.startedAt,
+      deathCause: this.deathCause,
       tiles: this.tiles,
       explored: this.explored,
       player: this.player,
@@ -360,6 +363,7 @@ export class Game {
     Object.assign(g, data);
     if (typeof g.danger !== 'number' || g.danger < 1) g.danger = 1;
     if (typeof g.startedAt !== 'number') g.startedAt = Date.now();
+    if (!g.deathCause) g.deathCause = null;
     if (!Array.isArray(g.player.inventory)) g.player.inventory = [];
     if (typeof g.player.maxSlots !== 'number' || g.player.maxSlots < 1) g.player.maxSlots = 8;
     g.rng = makeRng((g.seed ^ 0x9e3779b9) + g.turn * 7919);

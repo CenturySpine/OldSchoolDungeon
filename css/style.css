@@ -147,6 +147,18 @@ button:disabled {
   margin: 0 auto;
 }
 
+.over-log {
+  max-width: 640px;
+  margin: 12px auto;
+  max-height: 30vh;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.5;
+  border: 1px solid var(--dim);
+  padding: 8px 10px;
+  text-align: left;
+}
+
 .help {
   max-width: 640px;
   margin: 0 auto;
