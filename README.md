@@ -19,6 +19,7 @@ Sur téléphone, utilisez « Ajouter à l’écran d’accueil » pour installer
 - Un donjon **généré aléatoirement à chaque nouvelle partie** (salles + couloirs, un seul niveau)
 - **Brouillard de guerre** : cases visibles en pleine luminosité, cases déjà explorées en atténué, reste noir
 - **Monstres** : rat, chauve-souris, gobelin, squelette, orc, dragon (IA : poursuite si le joueur est visible, errance sinon)
+- **Difficulté progressive** (mix profondeur + temps) : zone de départ sans monstres, monstres faibles près de l’entrée et forts au fond du donjon, plus un niveau de « danger » qui augmente avec les tours et la part de carte explorée
 - **Équipement** : armes (`/`) et armures (`[`) qui s’équipent automatiquement si meilleures, potions de soin (`!`), parchemins de boule de feu (`?`)
 - **Progression** : XP, niveaux (PV max, attaque, soins), barre de stats
 - **Menu principal**, **sauvegarde / rechargement** dans le `localStorage` (auto à chaque tour + bouton « Sauvegarder » dans le menu pause)

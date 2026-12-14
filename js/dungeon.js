@@ -48,6 +48,21 @@ function overlaps(rooms, r) {
   );
 }
 
+export function depthAt(x, y, start) {
+  return Math.min(1, Math.hypot(x - start.x, y - start.y) / 55);
+}
+
+const MIN_SPAWN_DIST = 8;
+
+function pickType(depth, rng) {
+  const r = rng();
+  if (depth < 0.2) return r < 0.65 ? 'rat' : 'bat';
+  if (depth < 0.45) return r < 0.4 ? 'rat' : r < 0.7 ? 'bat' : 'goblin';
+  if (depth < 0.7)
+    return r < 0.25 ? 'rat' : r < 0.45 ? 'bat' : r < 0.65 ? 'goblin' : r < 0.85 ? 'skeleton' : 'orc';
+  return r < 0.15 ? 'goblin' : r < 0.35 ? 'skeleton' : r < 0.6 ? 'orc' : r < 0.8 ? 'bat' : 'rat';
+}
+
 export function generateLevel(rng) {
   for (let attempt = 0; attempt < 20; attempt++) {
     const tiles = Array.from({ length: MAP_H }, () => new Array(MAP_W).fill(0));
@@ -75,14 +90,14 @@ export function generateLevel(rng) {
     occupied.add(key(playerStart.x, playerStart.y));
     occupied.add(key(stairs.x, stairs.y));
     const start = rooms[0];
-    const inStartRoom = (x, y) =>
-      x >= start.x && x < start.x + start.w && y >= start.y && y < start.y + start.h;
+    const distToStart = (x, y) => Math.hypot(x - playerStart.x, y - playerStart.y);
 
     const freeFloor = () => {
       for (let t = 0; t < 500; t++) {
         const x = randInt(rng, 1, MAP_W - 2);
         const y = randInt(rng, 1, MAP_H - 2);
-        if (tiles[y][x] !== 1 || occupied.has(key(x, y)) || inStartRoom(x, y)) continue;
+        if (tiles[y][x] !== 1 || occupied.has(key(x, y))) continue;
+        if (distToStart(x, y) < MIN_SPAWN_DIST) continue;
         occupied.add(key(x, y));
         return { x, y };
       }
@@ -90,31 +105,27 @@ export function generateLevel(rng) {
     };
 
     const monsters = [];
-    const table = [
-      ['rat', 6],
-      ['bat', 5],
-      ['goblin', 4],
-      ['skeleton', 3],
-      ['orc', 3],
-    ];
-    const total = table.reduce((s, e) => s + e[1], 0);
-    const pickType = () => {
-      let r = rng() * total;
-      for (const [t, w] of table) {
-        r -= w;
-        if (r <= 0) return t;
-      }
-      return 'rat';
-    };
     const nMonsters = 16 + randInt(rng, 0, 6);
     for (let i = 0; i < nMonsters; i++) {
       const p = freeFloor();
       if (!p) break;
-      const type = pickType();
+      const type = pickType(depthAt(p.x, p.y, playerStart), rng);
       monsters.push({ type, x: p.x, y: p.y, hp: MONSTERS[type].hp });
     }
-    const dragonSpot = freeFloor();
+    let dragonSpot = null;
+    let bestDist = -1;
+    for (let y = 1; y < MAP_H - 1; y++) {
+      for (let x = 1; x < MAP_W - 1; x++) {
+        if (tiles[y][x] !== 1 || occupied.has(key(x, y))) continue;
+        const d = distToStart(x, y);
+        if (d >= MIN_SPAWN_DIST && d > bestDist) {
+          bestDist = d;
+          dragonSpot = { x, y };
+        }
+      }
+    }
     if (dragonSpot) {
+      occupied.add(key(dragonSpot.x, dragonSpot.y));
       monsters.push({ type: 'dragon', x: dragonSpot.x, y: dragonSpot.y, hp: MONSTERS.dragon.hp });
     }
 
@@ -123,6 +134,17 @@ export function generateLevel(rng) {
     const nScrolls = 2 + randInt(rng, 0, 1);
     const weapons = [...WEAPONS].sort(() => rng() - 0.5).slice(0, 3);
     const armors = [...ARMORS].sort(() => rng() - 0.5).slice(0, 2);
+    const startRoomFloor = [];
+    for (let y = start.y; y < start.y + start.h; y++) {
+      for (let x = start.x; x < start.x + start.w; x++) {
+        if (tiles[y][x] === 1 && !occupied.has(key(x, y))) startRoomFloor.push({ x, y });
+      }
+    }
+    if (startRoomFloor.length > 0) {
+      const p = startRoomFloor[randInt(rng, 0, startRoomFloor.length - 1)];
+      occupied.add(key(p.x, p.y));
+      items.push({ kind: 'potion', x: p.x, y: p.y });
+    }
     for (let i = 0; i < nPotions; i++) {
       const p = freeFloor();
       if (p) items.push({ kind: 'potion', x: p.x, y: p.y });

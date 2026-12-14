@@ -30,6 +30,7 @@ export class Game {
     this.visible = Array.from({ length: MAP_H }, () => new Array(MAP_W).fill(false));
     this.turn = 0;
     this.kills = 0;
+    this.danger = 1;
     this.messages = [];
     this.state = 'playing';
     this.updateFov();
@@ -146,7 +147,8 @@ export class Game {
 
   monsterAttack(m) {
     const spec = MONSTERS[m.type];
-    const dmg = Math.max(1, spec.atk - this.def() + randInt(this.rng, 0, 2));
+    const atk = spec.atk + (this.danger - 1);
+    const dmg = Math.max(1, atk - this.def() + randInt(this.rng, 0, 2));
     this.player.hp -= dmg;
     this.log(`Le ${spec.name} vous inflige ${dmg} dégâts.`);
     if (this.player.hp <= 0) {
@@ -209,11 +211,27 @@ export class Game {
     }
   }
 
+  updateDanger() {
+    let exploredCount = 0;
+    for (let y = 0; y < MAP_H; y++) {
+      for (let x = 0; x < MAP_W; x++) {
+        if (this.explored[y][x]) exploredCount++;
+      }
+    }
+    const ratio = exploredCount / (MAP_W * MAP_H);
+    const next = Math.min(6, 1 + Math.floor(this.turn / 60) + Math.floor(ratio * 5));
+    if (next > this.danger) {
+      this.danger = next;
+      this.log(`L’atmosphère du donjon s’alourdit... (danger ${this.danger})`);
+    }
+  }
+
   endTurn() {
     if (this.state !== 'playing') return;
     this.turn++;
     this.monstersAct();
     this.updateFov();
+    this.updateDanger();
     this.save();
   }
 
@@ -277,6 +295,7 @@ export class Game {
       seed: this.seed,
       turn: this.turn,
       kills: this.kills,
+      danger: this.danger,
       tiles: this.tiles,
       explored: this.explored,
       player: this.player,
@@ -291,6 +310,7 @@ export class Game {
   static deserialize(data) {
     const g = Object.create(Game.prototype);
     Object.assign(g, data);
+    if (typeof g.danger !== 'number' || g.danger < 1) g.danger = 1;
     g.rng = makeRng((g.seed ^ 0x9e3779b9) + g.turn * 7919);
     return g;
   }

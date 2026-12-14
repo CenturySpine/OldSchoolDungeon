@@ -10,7 +10,7 @@ export function render(game, els) {
     `ATQ ${game.atk()}  DÉF ${game.def()}  ` +
     `Arme : ${p.weapon ? p.weapon.name : 'poings'}  ` +
     `Armure : ${p.armor ? p.armor.name : 'aucune'}  ` +
-    `Tour ${game.turn}`;
+    `Danger ${game.danger}  Tour ${game.turn}`;
 
   let html = '';
   for (let y = 0; y < MAP_H; y++) {
