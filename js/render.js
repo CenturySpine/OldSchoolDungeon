@@ -5,9 +5,11 @@ const ITEM_CHARS = { potion: '!', scroll: '?', weapon: '/', armor: '[', bag: '%'
 
 export function render(game, els) {
   const p = game.player;
+  const arrows = { '1,0': '→', '-1,0': '←', '0,1': '↓', '0,-1': '↑' };
+  const cap = arrows[(p.facing ? p.facing.dx : 1) + ',' + (p.facing ? p.facing.dy : 0)] || '→';
   els.stats.textContent =
     `PV ${p.hp}/${p.maxHp}  NV ${p.level}  XP ${p.xp}/${p.xpNext}  ` +
-    `ATQ ${game.atk()}  DÉF ${game.def()}  ` +
+    `ATQ ${game.atk()}  DÉF ${game.def()}  Cap ${cap}  ` +
     `Arme : ${p.weapon ? p.weapon.name : 'poings'}  ` +
     `Armure : ${p.armor ? p.armor.name : 'aucune'}  ` +
     `Danger ${game.danger}  Tour ${game.turn}`;

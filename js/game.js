@@ -24,6 +24,7 @@ export class Game {
       armor: null,
       inventory: [],
       maxSlots: 8,
+      facing: { dx: 1, dy: 0 },
     };
     this.monsters = level.monsters;
     this.items = level.items;
@@ -107,6 +108,7 @@ export class Game {
 
   tryMove(dx, dy) {
     if (this.state !== 'playing') return;
+    if (dx !== 0 || dy !== 0) this.player.facing = { dx: Math.sign(dx), dy: Math.sign(dy) };
     const p = this.player;
     const nx = p.x + dx;
     const ny = p.y + dy;
@@ -271,6 +273,8 @@ export class Game {
     if (this.state !== 'playing') return;
     const inv = this.player.inventory;
     if (index < 0 || index >= inv.length) return;
+    if (dx === undefined) dx = this.player.facing.dx;
+    if (dy === undefined) dy = this.player.facing.dy;
     if (dx === 0 && dy === 0) {
       this.log('Direction invalide.');
       return;
@@ -287,7 +291,8 @@ export class Game {
       traveled: 0,
       done: false,
     });
-    this.log(`Vous lancez : ${itemLabel(item)} (portée max ${throwRange(item)}).`);
+    const dirNames = { '1,0': 'l’est', '-1,0': 'l’ouest', '0,1': 'le sud', '0,-1': 'le nord' };
+    this.log(`Vous lancez : ${itemLabel(item)} vers ${dirNames[dx + ',' + dy] || '?'}.`);
     this.endTurn();
   }
 
@@ -458,6 +463,7 @@ export class Game {
     if (!Array.isArray(g.projectiles)) g.projectiles = [];
     if (!Array.isArray(g.player.inventory)) g.player.inventory = [];
     if (typeof g.player.maxSlots !== 'number' || g.player.maxSlots < 1) g.player.maxSlots = 8;
+    if (!g.player.facing || typeof g.player.facing.dx !== 'number') g.player.facing = { dx: 1, dy: 0 };
     g.rng = makeRng((g.seed ^ 0x9e3779b9) + g.turn * 7919);
     return g;
   }

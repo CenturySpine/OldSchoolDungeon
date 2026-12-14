@@ -7,7 +7,7 @@ const $ = (sel) => document.querySelector(sel);
 
 let game = null;
 let paused = false;
-let throwMode = null; // null | 'pick-item' | { index } en attente de direction
+let throwMode = null; // null | 'pick-item' : le lancer part dans la direction courante du perso
 
 function els() {
   return { stats: $('#stats'), map: $('#map'), inventory: $('#inventory'), log: $('#log') };
@@ -98,7 +98,7 @@ function enterThrowMode() {
     return;
   }
   throwMode = 'pick-item';
-  game.log('Lancer quel objet ? (touches 1-9 ou inventaire, Échap pour annuler)');
+  game.log('Lancer quel objet ? (1-9 ou inventaire) — partira dans votre direction actuelle. Échap pour annuler.');
   render(game, els());
 }
 
@@ -134,14 +134,7 @@ function afterAction() {
 
 attachInput({
   onMove: (dx, dy) => {
-    if (paused || !game || game.state !== 'playing') return;
-    if (throwMode && typeof throwMode === 'object') {
-      game.throwItem(throwMode.index, dx, dy);
-      throwMode = null;
-      afterAction();
-      return;
-    }
-    if (throwMode) return;
+    if (paused || !game || game.state !== 'playing' || throwMode) return;
     game.tryMove(dx, dy);
     afterAction();
   },
@@ -165,13 +158,12 @@ attachInput({
     if (paused || !game || game.state !== 'playing') return;
     if (throwMode === 'pick-item') {
       if (i < game.player.inventory.length) {
-        throwMode = { index: i };
-        game.log('Dans quelle direction ? (flèches / pavé, Échap pour annuler)');
-        render(game, els());
+        game.throwItem(i);
+        throwMode = null;
+        afterAction();
       }
       return;
     }
-    if (throwMode) return;
     game.useItem(i);
     afterAction();
   },
@@ -184,13 +176,12 @@ $('#inventory').addEventListener('click', (e) => {
   const i = Number(btn.dataset.idx);
   if (throwMode === 'pick-item') {
     if (i < game.player.inventory.length) {
-      throwMode = { index: i };
-      game.log('Dans quelle direction ? (flèches / pavé)');
-      render(game, els());
+      game.throwItem(i);
+      throwMode = null;
+      afterAction();
     }
     return;
   }
-  if (throwMode) return;
   game.useItem(i);
   afterAction();
 });
