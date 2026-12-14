@@ -19,9 +19,17 @@ export const ARMORS = [
   { name: 'Cotte de mailles', def: 3 },
 ];
 
-export const POTION = { name: 'potion de soin', heal: 10 };
-export const SCROLL = { name: 'parchemin de boule de feu', damage: 8 };
-export const BAG = { name: 'sac', slots: 4 };
+export const POTION = { name: 'potion de soin', heal: 10, throwRange: 4 };
+export const SCROLL = { name: 'parchemin de boule de feu', damage: 8, range: 6, throwRange: 8 };
+export const BAG = { name: 'sac', slots: 4, throwRange: 3 };
+
+export function throwRange(item) {
+  if (item.kind === 'weapon') return Math.max(3, 8 - item.ref.power);
+  if (item.kind === 'potion') return POTION.throwRange;
+  if (item.kind === 'scroll') return SCROLL.throwRange;
+  if (item.kind === 'bag') return BAG.throwRange;
+  return 3;
+}
 
 export function itemLabel(item) {
   switch (item.kind) {

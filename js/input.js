@@ -1,4 +1,4 @@
-export function attachInput({ onMove, onWait, onMenu, onUse }) {
+export function attachInput({ onMove, onWait, onMenu, onUse, onThrow }) {
   const moves = {
     ArrowUp: [0, -1],
     ArrowDown: [0, 1],
@@ -26,6 +26,9 @@ export function attachInput({ onMove, onWait, onMenu, onUse }) {
     } else if (k >= '1' && k <= '9') {
       e.preventDefault();
       onUse(Number(k) - 1);
+    } else if (k === 't') {
+      e.preventDefault();
+      onThrow();
     } else if (k === 'Escape') {
       e.preventDefault();
       onMenu();
@@ -51,6 +54,13 @@ export function attachInput({ onMove, onWait, onMenu, onUse }) {
     menuBtn.addEventListener('click', (e) => {
       e.preventDefault();
       onMenu();
+    });
+  }
+  const throwBtn = document.querySelector('[data-throw]');
+  if (throwBtn) {
+    throwBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      onThrow();
     });
   }
 }

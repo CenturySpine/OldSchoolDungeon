@@ -21,6 +21,7 @@ Sur téléphone, utilisez « Ajouter à l’écran d’accueil » pour installer
 - **Monstres** : rat, chauve-souris, gobelin, squelette, orc, dragon (IA : poursuite si le joueur est visible, errance sinon)
 - **Difficulté progressive** (mix profondeur + temps) : zone de départ sans monstres, monstres faibles près de l’entrée et forts au fond du donjon, plus un niveau de « danger » qui augmente avec les tours et la part de carte explorée
 - **Inventaire** visible sous la carte, à taille limitée (8 places), extensible avec des sacs (`%`) ; les objets (potions `!`, parchemins `?`, armes `/`, armures `[`) s’y ramassent en marchant dessus et s’utilisent au choix (touches 1-9 ou tactile) — utiliser un objet prend un tour ; armes/armures s’équipent si meilleures, l’ancien équipement retourne dans l’inventaire
+- **Combat à distance** : lancer un objet (`t` puis objet puis direction) crée un projectile (`*`) qui avance d’1 case/tour, touche le premier monstre en face et retombe au sol à portée max (variable selon l’objet) ; la boule de feu du parchemin a une portée de 6 cases
 - **Progression** : XP, niveaux (PV max, attaque, soins), barre de stats
 - **Menu principal**, **sauvegarde / rechargement** dans le `localStorage` (auto à chaque tour + bouton « Sauvegarder » dans le menu pause)
 - **Pseudo obligatoire** à l’ouverture, stocké localement ; **statistiques des 20 dernières sessions** (résultat, niveau, tués, tours, durée) avec rotation quand la liste est pleine, consultables depuis le menu

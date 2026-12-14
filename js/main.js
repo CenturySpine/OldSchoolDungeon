@@ -7,6 +7,7 @@ const $ = (sel) => document.querySelector(sel);
 
 let game = null;
 let paused = false;
+let throwMode = null; // null | 'pick-item' | { index } en attente de direction
 
 function els() {
   return { stats: $('#stats'), map: $('#map'), inventory: $('#inventory'), log: $('#log') };
@@ -64,6 +65,7 @@ function hidePause() {
 
 function startNew() {
   game = new Game();
+  throwMode = null;
   hidePause();
   render(game, els());
   show('#screen-game');
@@ -76,9 +78,28 @@ function continueGame() {
     return;
   }
   game = g;
+  throwMode = null;
   hidePause();
   render(game, els());
   show('#screen-game');
+}
+
+function enterThrowMode() {
+  if (paused || !game || game.state !== 'playing') return;
+  if (throwMode) {
+    throwMode = null;
+    game.log('Lancer annulé.');
+    render(game, els());
+    return;
+  }
+  if (game.player.inventory.length === 0) {
+    game.log('Inventaire vide : rien à lancer.');
+    render(game, els());
+    return;
+  }
+  throwMode = 'pick-item';
+  game.log('Lancer quel objet ? (touches 1-9 ou inventaire, Échap pour annuler)');
+  render(game, els());
 }
 
 function afterAction() {
@@ -114,30 +135,63 @@ function afterAction() {
 attachInput({
   onMove: (dx, dy) => {
     if (paused || !game || game.state !== 'playing') return;
+    if (throwMode && typeof throwMode === 'object') {
+      game.throwItem(throwMode.index, dx, dy);
+      throwMode = null;
+      afterAction();
+      return;
+    }
+    if (throwMode) return;
     game.tryMove(dx, dy);
     afterAction();
   },
   onWait: () => {
-    if (paused || !game || game.state !== 'playing') return;
+    if (paused || !game || game.state !== 'playing' || throwMode) return;
     game.wait();
     afterAction();
   },
   onMenu: () => {
     if (!game || game.state !== 'playing') return;
+    if (throwMode) {
+      throwMode = null;
+      game.log('Lancer annulé.');
+      render(game, els());
+      return;
+    }
     if (paused) hidePause();
     else showPause();
   },
   onUse: (i) => {
     if (paused || !game || game.state !== 'playing') return;
+    if (throwMode === 'pick-item') {
+      if (i < game.player.inventory.length) {
+        throwMode = { index: i };
+        game.log('Dans quelle direction ? (flèches / pavé, Échap pour annuler)');
+        render(game, els());
+      }
+      return;
+    }
+    if (throwMode) return;
     game.useItem(i);
     afterAction();
   },
+  onThrow: enterThrowMode,
 });
 
 $('#inventory').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-idx]');
   if (!btn || paused || !game || game.state !== 'playing') return;
-  game.useItem(Number(btn.dataset.idx));
+  const i = Number(btn.dataset.idx);
+  if (throwMode === 'pick-item') {
+    if (i < game.player.inventory.length) {
+      throwMode = { index: i };
+      game.log('Dans quelle direction ? (flèches / pavé)');
+      render(game, els());
+    }
+    return;
+  }
+  if (throwMode) return;
+  game.useItem(i);
   afterAction();
 });
 

@@ -22,8 +22,11 @@ export function render(game, els) {
         if (x === p.x && y === p.y) {
           ch = '@';
         } else {
+          const proj = game.projectiles.find((pr) => pr.x === x && pr.y === y);
           const m = game.monsterAt(x, y);
-          if (m) {
+          if (proj) {
+            ch = '*';
+          } else if (m) {
             ch = MONSTERS[m.type].ch;
           } else {
             const it = game.itemAt(x, y);

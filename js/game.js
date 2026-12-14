@@ -1,5 +1,5 @@
 import { MAP_W, MAP_H, generateLevel } from './dungeon.js';
-import { MONSTERS, POTION, SCROLL, BAG, itemLabel } from './data.js';
+import { MONSTERS, POTION, SCROLL, BAG, itemLabel, throwRange } from './data.js';
 import { makeRng, randInt } from './rng.js';
 
 export const SAVE_KEY = 'old-school-dungeon-save-v1';
@@ -35,6 +35,7 @@ export class Game {
     this.danger = 1;
     this.startedAt = Date.now();
     this.deathCause = null;
+    this.projectiles = [];
     this.messages = [];
     this.state = 'playing';
     this.updateFov();
@@ -244,8 +245,10 @@ export class Game {
 
   castScroll() {
     let hit = 0;
+    const p = this.player;
     for (const m of [...this.monsters]) {
       if (!this.visible[m.y][m.x]) continue;
+      if (Math.hypot(m.x - p.x, m.y - p.y) > SCROLL.range) continue;
       const spec = MONSTERS[m.type];
       const dmg = Math.max(1, SCROLL.damage - spec.def);
       m.hp -= dmg;
@@ -257,7 +260,93 @@ export class Game {
         this.gainXp(spec.xp);
       }
     }
-    this.log(hit > 0 ? 'Une boule de feu embrase le donjon !' : 'Le parchemin crépite... rien ne se passe.');
+    this.log(
+      hit > 0
+        ? 'Une boule de feu embrase le donjon !'
+        : `Le parchemin crépite... aucun monstre à portée (${SCROLL.range} cases).`
+    );
+  }
+
+  throwItem(index, dx, dy) {
+    if (this.state !== 'playing') return;
+    const inv = this.player.inventory;
+    if (index < 0 || index >= inv.length) return;
+    if (dx === 0 && dy === 0) {
+      this.log('Direction invalide.');
+      return;
+    }
+    const item = inv[index];
+    inv.splice(index, 1);
+    this.projectiles.push({
+      item,
+      x: this.player.x,
+      y: this.player.y,
+      dx,
+      dy,
+      range: throwRange(item),
+      traveled: 0,
+      done: false,
+    });
+    this.log(`Vous lancez : ${itemLabel(item)} (portée max ${throwRange(item)}).`);
+    this.endTurn();
+  }
+
+  stepProjectiles() {
+    for (const p of this.projectiles) {
+      if (p.done) continue;
+      p.traveled++;
+      const nx = p.x + p.dx;
+      const ny = p.y + p.dy;
+      if (
+        p.traveled > p.range ||
+        nx < 0 ||
+        ny < 0 ||
+        nx >= MAP_W ||
+        ny >= MAP_H ||
+        this.tiles[ny][nx] === 0
+      ) {
+        p.done = true;
+        this.items.push({ ...p.item, x: p.x, y: p.y });
+        this.log(`${itemLabel(p.item)} retombe au sol (portée atteinte).`);
+        continue;
+      }
+      const m = this.monsterAt(nx, ny);
+      if (m) {
+        p.done = true;
+        this.projectileHit(p, m, nx, ny);
+        continue;
+      }
+      p.x = nx;
+      p.y = ny;
+    }
+    this.projectiles = this.projectiles.filter((p) => !p.done);
+  }
+
+  projectileHit(p, m, x, y) {
+    const spec = MONSTERS[m.type];
+    let dmg = 0;
+    if (p.item.kind === 'weapon') {
+      dmg = Math.max(1, p.item.ref.power + randInt(this.rng, 0, 2));
+      this.log(`Votre ${p.item.ref.name} touche le ${spec.name} (${dmg} dégâts).`);
+    } else if (p.item.kind === 'scroll') {
+      dmg = Math.max(1, SCROLL.damage - spec.def);
+      this.log(`La boule de feu lancée explose sur le ${spec.name} (${dmg} dégâts).`);
+    } else if (p.item.kind === 'potion') {
+      this.log(`La potion se brise sur le ${spec.name}... sans effet.`);
+    } else {
+      dmg = 1;
+      this.log(`Le ${itemLabel(p.item)} heurte le ${spec.name} (1 dégât).`);
+    }
+    if (dmg > 0) {
+      m.hp -= dmg;
+      if (m.hp <= 0) {
+        this.monsters.splice(this.monsters.indexOf(m), 1);
+        this.kills++;
+        this.log(`Le ${spec.name} tombe sous votre lancer. +${spec.xp} XP.`);
+        this.gainXp(spec.xp);
+      }
+    }
+    this.items.push({ ...p.item, x, y });
   }
 
   updateDanger() {
@@ -278,6 +367,7 @@ export class Game {
   endTurn() {
     if (this.state !== 'playing') return;
     this.turn++;
+    this.stepProjectiles();
     this.monstersAct();
     this.updateFov();
     this.updateDanger();
@@ -347,6 +437,7 @@ export class Game {
       danger: this.danger,
       startedAt: this.startedAt,
       deathCause: this.deathCause,
+      projectiles: this.projectiles,
       tiles: this.tiles,
       explored: this.explored,
       player: this.player,
@@ -364,6 +455,7 @@ export class Game {
     if (typeof g.danger !== 'number' || g.danger < 1) g.danger = 1;
     if (typeof g.startedAt !== 'number') g.startedAt = Date.now();
     if (!g.deathCause) g.deathCause = null;
+    if (!Array.isArray(g.projectiles)) g.projectiles = [];
     if (!Array.isArray(g.player.inventory)) g.player.inventory = [];
     if (typeof g.player.maxSlots !== 'number' || g.player.maxSlots < 1) g.player.maxSlots = 8;
     g.rng = makeRng((g.seed ^ 0x9e3779b9) + g.turn * 7919);

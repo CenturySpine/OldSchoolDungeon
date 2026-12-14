@@ -58,6 +58,7 @@
           <li><b>Légende :</b> @ vous · r rat · b chauve-souris · g gobelin · s squelette · o orc · D dragon · &gt; escalier</li>
           <li><b>Objets :</b> ! potion de soin · ? parchemin de boule de feu · / arme · [ armure · % sac</li>
           <li><b>Inventaire</b> (taille limitée, affichée sous la carte) : marchez sur un objet pour le ramasser, puis utilisez-le avec les touches <kbd>1</kbd>–<kbd>9</kbd> ou en appuyant dessus — <b>utiliser un objet prend un tour</b>. Les armes/armures s’équipent si elles sont meilleures (l’ancien équipement retourne dans l’inventaire). Les sacs (%) augmentent la taille de l’inventaire.</li>
+          <li><b>Lancer à distance :</b> <kbd>t</kbd> (ou 🎯) puis l’objet (1-9) puis une direction — le projectile avance d’<b>1 case par tour</b>, touche le premier monstre en face et retombe au sol sinon. Portée max variable selon l’objet (dague 6, épée 4, hache/masse 3, potion 4, parchemin 8). <b>*</b> = projectile en vol. La boule de feu du parchemin lu a une portée de 6 cases.</li>
           <li>Le brouillard de guerre masque les zones jamais explorées ; les zones déjà vues restent visibles en atténué.</li>
           <li><b>Difficulté progressive :</b> les monstres faibles restent près de l’entrée, les plus forts se cachent au fond du donjon ; le niveau de <b>danger</b> augmente aussi avec le temps et la part de carte explorée.</li>
           <li>Sauvegarde automatique à chaque tour dans le stockage local ; « Continuer » recharge la partie.</li>
@@ -80,6 +81,7 @@
           <button data-move="1,0" class="right" aria-label="droite">▶</button>
           <button data-move="0,1" class="down" aria-label="bas">▼</button>
         </div>
+        <button data-throw class="throw-btn">🎯 Lancer</button>
         <button data-menu class="menu-btn">☰ Menu</button>
       </div>
       <div id="pause" class="overlay hidden">
