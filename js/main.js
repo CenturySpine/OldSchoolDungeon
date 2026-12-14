@@ -147,11 +147,17 @@ function afterAction() {
       turns: game.turn,
       durationSec: Math.round((Date.now() - (game.startedAt || Date.now())) / 1000),
     });
-    $('#end-title').textContent = game.state === 'won' ? 'VICTOIRE !' : 'VOUS ÊTES MORT';
-    $('#end-cause').textContent =
-      game.state === 'dead' && game.deathCause
-        ? `Tué par le ${game.deathCause.name} (${game.deathCause.dmg} dégâts au dernier coup)`
-        : 'Vous avez atteint l’escalier « > ». GG !';
+    refreshContinue();
+    if (game.state === 'dead') {
+      const c = game.deathCause;
+      game.log(
+        `Partie terminée au tour ${game.turn} — tué par le ${c ? c.name : 'donjon'} (${c ? c.dmg : 0} dégâts au dernier coup). Niveau ${game.player.level} — ${game.kills} tués — journal : ${game.journal.length} entrées. Commandes bloquées : consultez le journal, exportez-le (⬇) ou passez par le menu (☰).`
+      );
+      render(game, els());
+      return;
+    }
+    $('#end-title').textContent = 'VICTOIRE !';
+    $('#end-cause').textContent = 'Vous avez atteint l’escalier « > ». GG !';
     $('#end-stats').textContent =
       `Niveau ${game.player.level} — ${game.kills} monstres tués — ${game.turn} tours — journal : ${game.journal.length} entrées`;
     $('#end-log').innerHTML = game
@@ -160,7 +166,6 @@ function afterAction() {
       .map((e) => `<div class="${e.lvl}">[${e.t}] ${e.msg}</div>`)
       .join('');
     $('#end').classList.remove('hidden');
-    refreshContinue();
   }
 }
 
@@ -176,7 +181,7 @@ attachInput({
     afterAction();
   },
   onMenu: () => {
-    if (!game || game.state !== 'playing') return;
+    if (!game || game.state === 'won') return;
     if (throwMode) {
       throwMode = null;
       game.log('Lancer annulé.');

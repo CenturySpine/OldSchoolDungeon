@@ -33,7 +33,7 @@ export class Game {
     this.visible = Array.from({ length: MAP_H }, () => new Array(MAP_W).fill(false));
     this.turn = 0;
     this.kills = 0;
-    this.danger = 1;
+    this.danger = 0;
     this.startedAt = Date.now();
     this.deathCause = null;
     this.projectiles = [];
@@ -402,11 +402,11 @@ export class Game {
       }
     }
     const ratio = exploredCount / (MAP_W * MAP_H);
-    const next = Math.min(6, 1 + Math.floor(this.turn / 60) + Math.floor(ratio * 5));
+    const next = Math.min(6, Math.floor(this.turn / 60) + Math.floor(ratio * 5));
     if (next > this.danger) {
       this.danger = next;
       this.log(`L’atmosphère du donjon s’alourdit... (danger ${this.danger})`);
-      this.log(`danger: ${next} = 1 + tours/60 (${Math.floor(this.turn / 60)}) + exploré×5 (${Math.floor(ratio * 5)}, ratio ${ratio.toFixed(2)})`, 'det');
+      this.log(`danger: ${next} = tours/60 (${Math.floor(this.turn / 60)}) + exploré×5 (${Math.floor(ratio * 5)}, ratio ${ratio.toFixed(2)})`, 'det');
     }
   }
 
@@ -503,7 +503,7 @@ export class Game {
   static deserialize(data) {
     const g = Object.create(Game.prototype);
     Object.assign(g, data);
-    if (typeof g.danger !== 'number' || g.danger < 1) g.danger = 1;
+    if (typeof g.danger !== 'number' || g.danger < 0) g.danger = 0;
     if (typeof g.startedAt !== 'number') g.startedAt = Date.now();
     if (!g.deathCause) g.deathCause = null;
     if (!Array.isArray(g.projectiles)) g.projectiles = [];
