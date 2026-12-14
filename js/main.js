@@ -150,7 +150,7 @@ function afterAction() {
     $('#end-title').textContent = game.state === 'won' ? 'VICTOIRE !' : 'VOUS ÊTES MORT';
     $('#end-cause').textContent =
       game.state === 'dead' && game.deathCause
-        ? `Tués par : ${game.deathCause.ch} ${game.deathCause.name} (${game.deathCause.dmg} dégâts au dernier coup)`
+        ? `Tué par le ${game.deathCause.name} (${game.deathCause.dmg} dégâts au dernier coup)`
         : 'Vous avez atteint l’escalier « > ». GG !';
     $('#end-stats').textContent =
       `Niveau ${game.player.level} — ${game.kills} monstres tués — ${game.turn} tours — journal : ${game.journal.length} entrées`;

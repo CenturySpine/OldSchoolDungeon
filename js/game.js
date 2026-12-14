@@ -195,9 +195,9 @@ export class Game {
     if (this.player.hp <= 0) {
       this.player.hp = 0;
       this.state = 'dead';
-      this.deathCause = { name: spec.name, ch: spec.ch, dmg };
+      this.deathCause = { name: spec.name, dmg };
       this.log(`Mortellement frappé par le ${spec.name} (${dmg} dégâts). Le donjon vous engloutit...`);
-      this.log(`fin de partie: mort, tué par ${spec.ch} ${spec.name} (${dmg} dégâts au dernier coup)`, 'det');
+      this.log(`fin de partie: mort, tué par le ${spec.name} (${dmg} dégâts au dernier coup)`, 'det');
     }
   }
 
@@ -343,17 +343,16 @@ export class Game {
       p.traveled++;
       const nx = p.x + p.dx;
       const ny = p.y + p.dy;
-      if (
-        p.traveled > p.range ||
-        nx < 0 ||
-        ny < 0 ||
-        nx >= MAP_W ||
-        ny >= MAP_H ||
-        this.tiles[ny][nx] === 0
-      ) {
+      const blocked =
+        nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H || this.tiles[ny][nx] === 0;
+      if (p.traveled > p.range || blocked) {
         p.done = true;
         this.items.push({ ...p.item, x: p.x, y: p.y });
-        this.log(`${itemLabel(p.item)} retombe au sol (portée atteinte).`);
+        this.log(
+          blocked
+            ? `${itemLabel(p.item)} heurte un mur et retombe au sol.`
+            : `${itemLabel(p.item)} retombe au sol (portée atteinte).`
+        );
         continue;
       }
       const m = this.monsterAt(nx, ny);
