@@ -41,3 +41,16 @@ export function recordSession(entry) {
     return loadStats();
   }
 }
+
+export function journalToText(game, pseudo) {
+  const lines = [
+    `Journal Old School Dungeon — seed ${game.seed} — exporté le ${new Date().toISOString()}`,
+    `Pseudo: ${pseudo || '—'} — niveau affiché: ${game.logLevel === 'det' ? 'détaillé' : 'standard'} — état: ${game.state}`,
+    `Joueur: PV ${game.player.hp}/${game.player.maxHp}, NV ${game.player.level}, XP ${game.player.xp}/${game.player.xpNext}, ATQ ${game.atk()}, DÉF ${game.def()}, tours ${game.turn}, tués ${game.kills}, danger ${game.danger}`,
+    '',
+  ];
+  for (const e of game.journal) {
+    lines.push(`[tour ${e.t}] ${e.lvl === 'det' ? '[DET] ' : ''}${e.msg}`);
+  }
+  return lines.join('\n');
+}

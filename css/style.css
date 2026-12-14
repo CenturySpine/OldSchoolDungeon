@@ -237,6 +237,11 @@ kbd {
   padding-top: 6px;
 }
 
+#log .det,
+.over-log .det {
+  color: var(--dim);
+}
+
 #controls {
   display: flex;
   justify-content: space-between;

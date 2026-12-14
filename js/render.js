@@ -58,8 +58,9 @@ export function render(game, els) {
           .map((it, i) => `<button class="inv-item" data-idx="${i}">${i + 1} ${itemLabel(it)}</button>`)
           .join(' ')
       : '<span class="dim">vide</span>');
-  els.log.innerHTML = game.messages
+  els.log.innerHTML = game
+    .visibleEntries()
     .slice(-8)
-    .map((m) => `<div>${m}</div>`)
+    .map((e) => `<div class="${e.lvl}">[${e.t}] ${e.msg}</div>`)
     .join('');
 }

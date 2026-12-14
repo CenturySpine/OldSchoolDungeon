@@ -64,6 +64,7 @@
           <li><b>Difficulté progressive :</b> les monstres faibles restent près de l’entrée, les plus forts se cachent au fond du donjon ; le niveau de <b>danger</b> augmente aussi avec le temps et la part de carte explorée.</li>
           <li>Sauvegarde automatique à chaque tour dans le stockage local ; « Continuer » recharge la partie.</li>
           <li>Un pseudo est demandé à l’ouverture (stocké localement) ; les 20 dernières parties sont conservées dans les statistiques (menu « 📊 Statistiques »).</li>
+          <li><b>Journal :</b> <kbd>l</kbd> (ou bouton « Journal ») bascule entre le niveau <b>standard</b> et le niveau <b>détaillé</b> (inputs, déplacements, combats avec dégâts/résistance/PV, FOV, IA...) ; <kbd>e</kbd> (ou ⬇) exporte tout le journal en fichier texte. En cas de mort, on reste sur l’écran de jeu (commandes bloquées) avec seulement les options hors-jeu.</li>
         </ul>
       </div>
       <button id="btn-help-back">← Retour</button>
@@ -83,6 +84,8 @@
           <button data-move="0,1" class="down" aria-label="bas">▼</button>
         </div>
         <button data-throw class="throw-btn">🎯 Lancer</button>
+        <button data-logtoggle>Journal : standard</button>
+        <button data-export>⬇ Exporter</button>
         <button data-menu class="menu-btn">☰ Menu</button>
       </div>
       <div id="pause" class="overlay hidden">
@@ -91,20 +94,23 @@
           <button id="btn-resume">Reprendre</button>
           <button id="btn-save">Sauvegarder la partie</button>
           <span id="save-note" class="save-note"></span>
+          <button data-logtoggle>Journal : standard</button>
+          <button data-export>⬇ Exporter le journal</button>
           <button id="btn-new2">Nouvelle partie</button>
           <button id="btn-quit">Menu principal</button>
         </div>
       </div>
-    </section>
-
-    <section id="screen-over" class="screen hidden">
-      <h1 id="over-title" class="title"></h1>
-      <p id="over-cause" class="subtitle"></p>
-      <p id="over-stats" class="subtitle"></p>
-      <div id="over-log" class="over-log" aria-label="derniers événements"></div>
-      <div class="menu-buttons">
-        <button id="btn-over-new">▶ Nouvelle partie</button>
-        <button id="btn-over-menu">Menu principal</button>
+      <div id="end" class="overlay hidden">
+        <div class="panel">
+          <h2 id="end-title"></h2>
+          <p id="end-cause" class="subtitle"></p>
+          <p id="end-stats" class="subtitle"></p>
+          <div id="end-log" class="over-log" aria-label="derniers événements"></div>
+          <button id="btn-end-new">▶ Nouvelle partie</button>
+          <button id="btn-end-export">⬇ Exporter le journal</button>
+          <button id="btn-end-logtoggle">Journal : standard</button>
+          <button id="btn-end-menu">Menu principal</button>
+        </div>
       </div>
     </section>
 

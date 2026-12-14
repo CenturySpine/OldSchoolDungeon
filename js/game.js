@@ -37,15 +37,21 @@ export class Game {
     this.startedAt = Date.now();
     this.deathCause = null;
     this.projectiles = [];
-    this.messages = [];
+    this.journal = [];
+    this.logLevel = 'std';
     this.state = 'playing';
     this.updateFov();
     this.log('Vous descendez dans le donjon. Trouvez l’escalier « > ».');
   }
 
-  log(msg) {
-    this.messages.push(msg);
-    if (this.messages.length > 40) this.messages.shift();
+  log(msg, lvl = 'std') {
+    this.journal.push({ t: this.turn, lvl, msg });
+    if (this.journal.length > 3000) this.journal.shift();
+  }
+
+  visibleEntries() {
+    const showDet = this.logLevel === 'det';
+    return this.journal.filter((e) => showDet || e.lvl !== 'det');
   }
 
   atk() {
@@ -92,6 +98,7 @@ export class Game {
   updateFov() {
     for (let y = 0; y < MAP_H; y++) this.visible[y].fill(false);
     const p = this.player;
+    let newVis = 0;
     for (let dy = -FOV_RADIUS; dy <= FOV_RADIUS; dy++) {
       for (let dx = -FOV_RADIUS; dx <= FOV_RADIUS; dx++) {
         if (dx * dx + dy * dy > FOV_RADIUS * FOV_RADIUS) continue;
@@ -101,31 +108,44 @@ export class Game {
         if (this.hasLos(p.x, p.y, x, y)) {
           this.visible[y][x] = true;
           this.explored[y][x] = true;
+          newVis++;
         }
       }
     }
+    let explored = 0;
+    for (let y = 0; y < MAP_H; y++) {
+      for (let x = 0; x < MAP_W; x++) {
+        if (this.explored[y][x]) explored++;
+      }
+    }
+    this.log(`FOV: +${newVis} cases visibles, ${explored}/${MAP_W * MAP_H} cases explorées au total`, 'det');
   }
 
   tryMove(dx, dy) {
     if (this.state !== 'playing') return;
     if (dx !== 0 || dy !== 0) this.player.facing = { dx: Math.sign(dx), dy: Math.sign(dy) };
+    this.log(`input: déplacement (${dx},${dy})`, 'det');
     const p = this.player;
     const nx = p.x + dx;
     const ny = p.y + dy;
     if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H || this.tiles[ny][nx] === 0) {
+      this.log(`déplacement bloqué: mur en (${nx},${ny})`, 'det');
       return;
     }
     const m = this.monsterAt(nx, ny);
     if (m) {
+      this.log(`input: attaque au corps à corps vers (${dx},${dy})`, 'det');
       this.playerAttack(m);
       this.endTurn();
       return;
     }
     p.x = nx;
     p.y = ny;
+    this.log(`déplacement: le joueur va en (${nx},${ny})`, 'det');
     if (nx === this.stairs.x && ny === this.stairs.y) {
       this.state = 'won';
       this.log('Vous trouvez l’escalier. Victoire !');
+      this.log('fin de partie: victoire sur l’escalier', 'det');
       this.save();
       return;
     }
@@ -136,39 +156,56 @@ export class Game {
 
   wait() {
     if (this.state !== 'playing') return;
+    this.log('input: attendre un tour', 'det');
     this.endTurn();
   }
 
   playerAttack(m) {
     const spec = MONSTERS[m.type];
-    const dmg = Math.max(1, this.atk() - spec.def + randInt(this.rng, 0, 2));
+    const roll = randInt(this.rng, 0, 2);
+    const dmg = Math.max(1, this.atk() - spec.def + roll);
+    const hpBefore = m.hp;
     m.hp -= dmg;
     this.log(`Vous frappez le ${spec.name} (${dmg} dégâts).`);
+    this.log(
+      `combat: attaque ${spec.name} — ATQ ${this.atk()} - DEF ${spec.def} + aléa ${roll} = ${dmg} dégâts ; PV ${spec.name} ${hpBefore}→${Math.max(0, m.hp)}`,
+      'det'
+    );
     if (m.hp <= 0) {
       this.monsters.splice(this.monsters.indexOf(m), 1);
       this.kills++;
       this.log(`Le ${spec.name} tombe. +${spec.xp} XP.`);
+      this.log(`combat: ${spec.name} tué (PV ${hpBefore}→0), +${spec.xp} XP`, 'det');
       this.gainXp(spec.xp);
     }
   }
 
   monsterAttack(m) {
     const spec = MONSTERS[m.type];
+    const roll = randInt(this.rng, 0, 2);
     const atk = spec.atk + (this.danger - 1);
-    const dmg = Math.max(1, atk - this.def() + randInt(this.rng, 0, 2));
+    const dmg = Math.max(1, atk - this.def() + roll);
+    const hpBefore = this.player.hp;
     this.player.hp -= dmg;
     this.log(`Le ${spec.name} vous inflige ${dmg} dégâts.`);
+    this.log(
+      `combat: le ${spec.name} attaque — ATQ ${spec.atk}+danger ${this.danger - 1} - DÉF ${this.def()} + aléa ${roll} = ${dmg} dégâts ; PV joueur ${hpBefore}→${Math.max(0, this.player.hp)}`,
+      'det'
+    );
     if (this.player.hp <= 0) {
       this.player.hp = 0;
       this.state = 'dead';
       this.deathCause = { name: spec.name, ch: spec.ch, dmg };
       this.log(`Mortellement frappé par le ${spec.name} (${dmg} dégâts). Le donjon vous engloutit...`);
+      this.log(`fin de partie: mort, tué par ${spec.ch} ${spec.name} (${dmg} dégâts au dernier coup)`, 'det');
     }
   }
 
   gainXp(n) {
     const p = this.player;
+    const xpBefore = p.xp;
     p.xp += n;
+    this.log(`XP: +${n} (${xpBefore}→${p.xp}/${p.xpNext})`, 'det');
     while (p.xp >= p.xpNext) {
       p.xp -= p.xpNext;
       p.level++;
@@ -184,11 +221,13 @@ export class Game {
     const p = this.player;
     if (p.inventory.length >= p.maxSlots) {
       this.log('Inventaire plein ! Trouvez un sac (%) pour plus de place.');
+      this.log(`ramassage refusé: ${itemLabel(item)} — inventaire plein (${p.inventory.length}/${p.maxSlots})`, 'det');
       return;
     }
     this.items.splice(this.items.indexOf(item), 1);
     p.inventory.push(item);
     this.log(`Vous ramassez : ${itemLabel(item)}.`);
+    this.log(`pick up: ${itemLabel(item)} en (${item.x},${item.y}) — inventaire ${p.inventory.length}/${p.maxSlots}`, 'det');
   }
 
   useItem(index) {
@@ -196,6 +235,7 @@ export class Game {
     const inv = this.player.inventory;
     if (index < 0 || index >= inv.length) return;
     const item = inv[index];
+    this.log(`input: utiliser l’objet #${index + 1} (${item.kind})`, 'det');
     if (item.kind === 'potion') {
       const before = this.player.hp;
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + POTION.heal);
@@ -280,6 +320,7 @@ export class Game {
       return;
     }
     const item = inv[index];
+    this.log(`input: lancer l’objet #${index + 1} (${item.kind}) vers (${dx},${dy})`, 'det');
     inv.splice(index, 1);
     this.projectiles.push({
       item,
@@ -366,6 +407,7 @@ export class Game {
     if (next > this.danger) {
       this.danger = next;
       this.log(`L’atmosphère du donjon s’alourdit... (danger ${this.danger})`);
+      this.log(`danger: ${next} = 1 + tours/60 (${Math.floor(this.turn / 60)}) + exploré×5 (${Math.floor(ratio * 5)}, ratio ${ratio.toFixed(2)})`, 'det');
     }
   }
 
@@ -387,11 +429,13 @@ export class Game {
       const dy = p.y - m.y;
       const dist = Math.max(Math.abs(dx), Math.abs(dy));
       if (dist === 1) {
+        this.log(`IA: ${spec.name} en (${m.x},${m.y}) attaque le joueur`, 'det');
         this.monsterAttack(m);
         if (this.state !== 'playing') return;
         continue;
       }
       if (dist <= spec.sight && this.hasLos(m.x, m.y, p.x, p.y)) {
+        this.log(`IA: ${spec.name} en (${m.x},${m.y}) poursuit le joueur (dist ${dist})`, 'det');
         const sx = Math.sign(dx);
         const sy = Math.sign(dy);
         const opts = [];
@@ -402,6 +446,7 @@ export class Game {
           const nx = m.x + mx;
           const ny = m.y + my;
           if (this.freeForMonster(nx, ny)) {
+            this.log(`IA: ${spec.name} se déplace (${m.x},${m.y}) → (${nx},${ny})`, 'det');
             m.x = nx;
             m.y = ny;
             break;
@@ -418,6 +463,7 @@ export class Game {
         const nx = m.x + mx;
         const ny = m.y + my;
         if (this.freeForMonster(nx, ny)) {
+          this.log(`IA: ${spec.name} erre (${m.x},${m.y}) → (${nx},${ny})`, 'det');
           m.x = nx;
           m.y = ny;
         }
@@ -450,7 +496,8 @@ export class Game {
       items: this.items,
       stairs: this.stairs,
       state: this.state,
-      messages: this.messages,
+      journal: this.journal,
+      logLevel: this.logLevel,
     };
   }
 
@@ -461,6 +508,12 @@ export class Game {
     if (typeof g.startedAt !== 'number') g.startedAt = Date.now();
     if (!g.deathCause) g.deathCause = null;
     if (!Array.isArray(g.projectiles)) g.projectiles = [];
+    if (!Array.isArray(g.journal)) {
+      g.journal = Array.isArray(data.messages)
+        ? data.messages.map((msg) => ({ t: g.turn, lvl: 'std', msg }))
+        : [];
+    }
+    if (g.logLevel !== 'det') g.logLevel = 'std';
     if (!Array.isArray(g.player.inventory)) g.player.inventory = [];
     if (typeof g.player.maxSlots !== 'number' || g.player.maxSlots < 1) g.player.maxSlots = 8;
     if (!g.player.facing || typeof g.player.facing.dx !== 'number') g.player.facing = { dx: 1, dy: 0 };
@@ -473,6 +526,7 @@ export class Game {
       if (this.state !== 'playing') {
         localStorage.removeItem(SAVE_KEY);
       } else {
+        this.log('sauvegarde automatique écrite dans le localStorage', 'det');
         localStorage.setItem(SAVE_KEY, JSON.stringify(this.serialize()));
       }
     } catch {

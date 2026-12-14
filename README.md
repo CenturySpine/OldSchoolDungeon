@@ -25,6 +25,7 @@ Sur téléphone, utilisez « Ajouter à l’écran d’accueil » pour installer
 - **Combat à distance** : lancer un objet (`t`/🎯 puis objet 1-9) part dans la direction courante du perso et crée un projectile (`*`) qui avance d’1 case/tour, touche le premier monstre en face et retombe au sol à portée max (variable selon l’objet) ; la boule de feu du parchemin a une portée de 6 cases
 - **Progression** : XP, niveaux (PV max, attaque, soins), barre de stats
 - **Menu principal**, **sauvegarde / rechargement** dans le `localStorage` (auto à chaque tour + bouton « Sauvegarder » dans le menu pause)
+- **Journal complet** de la partie (inputs, déplacements, rencontres, pickups, combats avec dégâts/résistance/PV, FOV, IA) avec deux niveaux — standard / détaillé (`l`) — et **export en fichier texte** (`e`) ; en fin de partie, on reste sur l’écran de jeu avec uniquement les options hors-jeu
 - **Pseudo obligatoire** à l’ouverture, stocké localement ; **statistiques des 20 dernières sessions** (résultat, niveau, tués, tours, durée) avec rotation quand la liste est pleine, consultables depuis le menu
 - Contrôles **clavier** (flèches, ZQSD/WASD, `.` attendre, `Échap` menu) et **tactile** (pavé directionnel)
 

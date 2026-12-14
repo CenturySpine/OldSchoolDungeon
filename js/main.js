@@ -1,7 +1,7 @@
 import { Game } from './game.js';
 import { render } from './render.js';
 import { attachInput } from './input.js';
-import { getPseudo, setPseudo, loadStats, recordSession, MAX_PSEUDO_LEN } from './storage.js';
+import { getPseudo, setPseudo, loadStats, recordSession, journalToText } from './storage.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -102,8 +102,40 @@ function enterThrowMode() {
   render(game, els());
 }
 
+function logLevelLabel() {
+  return game && game.logLevel === 'det' ? 'détaillé' : 'standard';
+}
+
+function refreshLogButtons() {
+  document.querySelectorAll('[data-logtoggle]').forEach((b) => {
+    b.textContent = `Journal : ${logLevelLabel()}`;
+  });
+}
+
+function toggleLogLevel() {
+  if (!game) return;
+  game.logLevel = game.logLevel === 'det' ? 'std' : 'det';
+  game.log(`niveau de journal basculé : ${logLevelLabel()} (${game.journal.length} entrées au total)`, 'std');
+  refreshLogButtons();
+  render(game, els());
+}
+
+function exportJournal() {
+  if (!game) return;
+  const text = journalToText(game, getPseudo());
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `journal-osd-seed${game.seed}-${Date.now()}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  game.log('journal exporté en fichier texte', 'std');
+  render(game, els());
+}
+
 function afterAction() {
   if (!game) return;
+  refreshLogButtons();
   render(game, els());
   if (game.state === 'won' || game.state === 'dead') {
     recordSession({
@@ -115,19 +147,19 @@ function afterAction() {
       turns: game.turn,
       durationSec: Math.round((Date.now() - (game.startedAt || Date.now())) / 1000),
     });
-    $('#over-title').textContent = game.state === 'won' ? 'VICTOIRE !' : 'VOUS ÊTES MORT';
-    $('#over-cause').textContent =
+    $('#end-title').textContent = game.state === 'won' ? 'VICTOIRE !' : 'VOUS ÊTES MORT';
+    $('#end-cause').textContent =
       game.state === 'dead' && game.deathCause
         ? `Tués par : ${game.deathCause.ch} ${game.deathCause.name} (${game.deathCause.dmg} dégâts au dernier coup)`
         : 'Vous avez atteint l’escalier « > ». GG !';
-    $('#over-stats').textContent =
-      `Niveau ${game.player.level} — ${game.kills} monstres tués — ${game.turn} tours`;
-    $('#over-log').innerHTML = game.messages
+    $('#end-stats').textContent =
+      `Niveau ${game.player.level} — ${game.kills} monstres tués — ${game.turn} tours — journal : ${game.journal.length} entrées`;
+    $('#end-log').innerHTML = game
+      .visibleEntries()
       .slice(-8)
-      .map((m) => `<div>${m}</div>`)
+      .map((e) => `<div class="${e.lvl}">[${e.t}] ${e.msg}</div>`)
       .join('');
-    game = null;
-    show('#screen-over');
+    $('#end').classList.remove('hidden');
     refreshContinue();
   }
 }
@@ -168,6 +200,14 @@ attachInput({
     afterAction();
   },
   onThrow: enterThrowMode,
+  onToggleLog: () => {
+    if (!game) return;
+    toggleLogLevel();
+  },
+  onExport: () => {
+    if (!game) return;
+    exportJournal();
+  },
 });
 
 $('#inventory').addEventListener('click', (e) => {
@@ -232,8 +272,11 @@ $('#btn-quit').addEventListener('click', () => {
   show('#screen-menu');
   refreshMenu();
 });
-$('#btn-over-new').addEventListener('click', startNew);
-$('#btn-over-menu').addEventListener('click', () => {
+$('#btn-end-new').addEventListener('click', startNew);
+$('#btn-end-export').addEventListener('click', exportJournal);
+$('#btn-end-logtoggle').addEventListener('click', toggleLogLevel);
+$('#btn-end-menu').addEventListener('click', () => {
+  $('#end').classList.add('hidden');
   show('#screen-menu');
   refreshMenu();
 });

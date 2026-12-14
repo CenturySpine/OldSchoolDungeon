@@ -1,4 +1,4 @@
-export function attachInput({ onMove, onWait, onMenu, onUse, onThrow }) {
+export function attachInput({ onMove, onWait, onMenu, onUse, onThrow, onToggleLog, onExport }) {
   const moves = {
     ArrowUp: [0, -1],
     ArrowDown: [0, 1],
@@ -29,6 +29,12 @@ export function attachInput({ onMove, onWait, onMenu, onUse, onThrow }) {
     } else if (k === 't') {
       e.preventDefault();
       onThrow();
+    } else if (k === 'l') {
+      e.preventDefault();
+      onToggleLog();
+    } else if (k === 'e') {
+      e.preventDefault();
+      onExport();
     } else if (k === 'Escape') {
       e.preventDefault();
       onMenu();
@@ -63,4 +69,16 @@ export function attachInput({ onMove, onWait, onMenu, onUse, onThrow }) {
       onThrow();
     });
   }
+  document.querySelectorAll('[data-logtoggle]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      onToggleLog();
+    });
+  });
+  document.querySelectorAll('[data-export]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      onExport();
+    });
+  });
 }
