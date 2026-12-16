@@ -16,6 +16,8 @@ export function attachInput({ onMove, onWait, onMenu, onUse, onThrow, onToggleLo
     l: [1, 0],
   };
   window.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (moves[k]) {
       e.preventDefault();
