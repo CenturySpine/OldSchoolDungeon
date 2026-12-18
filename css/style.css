@@ -34,7 +34,7 @@ body::after {
 }
 
 #app {
-  max-width: 920px;
+  max-width: 1060px;
   margin: 0 auto;
   padding: 10px;
 }
@@ -188,25 +188,16 @@ kbd {
 }
 
 #map {
-  font-size: 13px;
-  line-height: 1;
-  margin: 0 0 6px;
-  overflow-x: auto;
-  white-space: pre;
+  display: block;
+  width: 100%;
+  max-width: 1024px;
+  height: auto;
+  margin: 0 auto 6px;
+  border: 1px solid var(--dim);
+  background: var(--bg);
+  image-rendering: pixelated;
   user-select: none;
   touch-action: manipulation;
-}
-
-#map .vis {
-  color: #ffffff;
-}
-
-#map .exp {
-  color: var(--dim);
-}
-
-#map .unk {
-  color: var(--bg);
 }
 
 #inventory {
@@ -314,10 +305,6 @@ kbd {
 }
 
 @media (max-width: 720px) {
-  #map {
-    font-size: 7.5px;
-  }
-
   #stats {
     font-size: 12px;
   }

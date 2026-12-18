@@ -1,4 +1,4 @@
-const CACHE = 'osd-v2';
+const CACHE = 'osd-v3';
 const ASSETS = [
   './',
   'index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   'js/game.js',
   'js/dungeon.js',
   'js/render.js',
+  'js/sprites.js',
   'js/input.js',
   'js/data.js',
   'js/rng.js',

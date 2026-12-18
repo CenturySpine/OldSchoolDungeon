@@ -50,16 +50,16 @@
     <section id="screen-help" class="screen hidden">
       <h2>Comment jouer</h2>
       <div class="help">
-        <p>Explorez le donjon généré aléatoirement à chaque partie, combattez les monstres et trouvez l’escalier <b>&gt;</b>.</p>
+        <p>Explorez le donjon généré aléatoirement à chaque partie, combattez les monstres et trouvez l’escalier.</p>
         <ul>
           <li><b>Déplacement :</b> flèches, ZQSD / WASD, ou pavé tactile</li>
           <li><b>Attendre un tour :</b> <kbd>.</kbd> ou le bouton « . »</li>
           <li><b>Menu pause :</b> <kbd>Échap</kbd> ou ☰ (sauvegarde, nouvelle partie…)</li>
-          <li><b>Légende :</b> @ vous · r rat · b chauve-souris · g gobelin · s squelette · o orc · D dragon · &gt; escalier</li>
-          <li><b>Objets :</b> ! potion de soin · ? parchemin de boule de feu · / arme · [ armure · % sac</li>
-          <li><b>Inventaire</b> (taille limitée, affichée sous la carte) : marchez sur un objet pour le ramasser, puis utilisez-le avec les touches <kbd>1</kbd>–<kbd>9</kbd> ou en appuyant dessus — <b>utiliser un objet prend un tour</b>. Les armes/armures s’équipent si elles sont meilleures (l’ancien équipement retourne dans l’inventaire). Les sacs (%) augmentent la taille de l’inventaire.</li>
+          <li><b>Légende :</b> votre personnage est humanoïde, chaque monstre possède une silhouette monochrome distincte et la sortie prend la forme d’un escalier.</li>
+          <li><b>Objets :</b> potion de soin, parchemin de boule de feu, arme, armure et sac, chacun représenté par un pictogramme différent.</li>
+          <li><b>Inventaire</b> (taille limitée, affichée sous la carte) : marchez sur un objet pour le ramasser, puis utilisez-le avec les touches <kbd>1</kbd>–<kbd>9</kbd> ou en appuyant dessus — <b>utiliser un objet prend un tour</b>. Les armes/armures s’équipent si elles sont meilleures (l’ancien équipement retourne dans l’inventaire). Les sacs augmentent la taille de l’inventaire.</li>
           <li><b>Orientation :</b> votre personnage regarde dans la dernière direction de déplacement (cap affiché dans la barre de stats : → ← ↓ ↑).</li>
-          <li><b>Lancer à distance :</b> <kbd>t</kbd> (ou 🎯) puis l’objet (1-9) — le projectile part <b>dans la direction courante du perso</b>, avance d’<b>1 case par tour</b>, touche le premier monstre en face et retombe au sol sinon. Portée max variable selon l’objet (dague 6, épée 4, hache/masse 3, potion 4, parchemin 8). <b>*</b> = projectile en vol. La boule de feu du parchemin lu a une portée de 6 cases.</li>
+          <li><b>Lancer à distance :</b> <kbd>t</kbd> (ou 🎯) puis l’objet (1-9) — le projectile part <b>dans la direction courante du perso</b>, avance d’<b>1 case par tour</b>, touche le premier monstre en face et retombe au sol sinon. Portée max variable selon l’objet (dague 6, épée 4, hache/masse 3, potion 4, parchemin 8). Le projectile en vol est représenté par une étoile monochrome. La boule de feu du parchemin lu a une portée de 6 cases.</li>
           <li>Le brouillard de guerre masque les zones jamais explorées ; les zones déjà vues restent visibles en atténué.</li>
           <li><b>Difficulté progressive :</b> les monstres faibles restent près de l’entrée, les plus forts se cachent au fond du donjon ; le niveau de <b>danger</b> augmente aussi avec le temps et la part de carte explorée.</li>
           <li>Sauvegarde automatique à chaque tour dans le stockage local ; « Continuer » recharge la partie.</li>
@@ -72,7 +72,7 @@
 
     <section id="screen-game" class="screen hidden">
       <div id="stats"></div>
-      <pre id="map" aria-label="carte du donjon"></pre>
+      <canvas id="map" width="1024" height="576" role="img" aria-label="Carte du donjon en tuiles monochromes de 16 par 16 pixels"></canvas>
       <div id="inventory" aria-label="inventaire"></div>
       <div id="log" aria-live="polite"></div>
       <div id="controls">
