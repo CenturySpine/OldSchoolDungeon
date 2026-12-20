@@ -235,10 +235,16 @@ kbd {
 
 #controls {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
   margin-top: 10px;
+}
+
+#controls > button {
+  min-width: 0;
+  white-space: normal;
 }
 
 .dpad {
@@ -311,5 +317,25 @@ kbd {
 
   #log {
     font-size: 12px;
+  }
+
+  #controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  #controls .dpad {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  #controls > button {
+    width: 100%;
+    padding: 10px 8px;
+    font-size: 14px;
+    line-height: 1.25;
+    letter-spacing: 0.5px;
+    overflow-wrap: break-word;
   }
 }

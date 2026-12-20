@@ -41,8 +41,24 @@ function getSprite(name, explored = false) {
 }
 
 function renderMap(game, canvas) {
-  const width = MAP_W * TILE_SIZE;
-  const height = MAP_H * TILE_SIZE;
+  const p = game.player;
+  const mobile = window.matchMedia('(max-width: 720px)').matches;
+  const tileSize = TILE_SIZE * (mobile ? 2 : 1);
+  let columns = MAP_W;
+  let rows = MAP_H;
+  let startX = 0;
+  let startY = 0;
+
+  if (mobile) {
+    const availableWidth = canvas.clientWidth || 320;
+    columns = Math.max(1, Math.min(MAP_W, Math.floor(availableWidth / tileSize)));
+    rows = Math.max(1, Math.min(MAP_H, Math.round((columns * MAP_H) / MAP_W)));
+    startX = Math.max(0, Math.min(MAP_W - columns, p.x - Math.floor(columns / 2)));
+    startY = Math.max(0, Math.min(MAP_H - rows, p.y - Math.floor(rows / 2)));
+  }
+
+  const width = columns * tileSize;
+  const height = rows * tileSize;
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
   const ctx = canvas.getContext('2d');
@@ -50,11 +66,10 @@ function renderMap(game, canvas) {
   ctx.fillStyle = COLORS.unknown;
   ctx.fillRect(0, 0, width, height);
 
-  const p = game.player;
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      const px = x * TILE_SIZE;
-      const py = y * TILE_SIZE;
+  for (let y = startY; y < startY + rows; y++) {
+    for (let x = startX; x < startX + columns; x++) {
+      const px = (x - startX) * tileSize;
+      const py = (y - startY) * tileSize;
       if (game.visible[y][x]) {
         let sprite = game.tiles[y][x] === 1 ? 'floor' : 'wall';
         if (x === p.x && y === p.y) {
@@ -68,10 +83,10 @@ function renderMap(game, canvas) {
           else if (item) sprite = ITEM_SPRITES[item.kind];
           else if (x === game.stairs.x && y === game.stairs.y) sprite = 'stairs';
         }
-        ctx.drawImage(getSprite(sprite), px, py);
+        ctx.drawImage(getSprite(sprite), px, py, tileSize, tileSize);
       } else if (game.explored[y][x]) {
         const sprite = game.tiles[y][x] === 1 ? 'floor' : 'wall';
-        ctx.drawImage(getSprite(sprite, true), px, py);
+        ctx.drawImage(getSprite(sprite, true), px, py, tileSize, tileSize);
       }
     }
   }
