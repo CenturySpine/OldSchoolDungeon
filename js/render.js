@@ -2,6 +2,8 @@ import { MAP_W, MAP_H } from './dungeon.js';
 import { itemLabel } from './data.js';
 import { SPRITES, TILE_SIZE } from './sprites.js';
 
+export const ZOOM_LEVELS = [1, 1.25, 1.5, 1.75, 2];
+
 const ITEM_SPRITES = {
   potion: 'potion',
   scroll: 'scroll',
@@ -40,24 +42,20 @@ function getSprite(name, explored = false) {
   return canvas;
 }
 
-function renderMap(game, canvas, zoom) {
+function renderMap(game, canvas, zoomIndex) {
   const p = game.player;
-  const tileSize = TILE_SIZE * zoom;
-  let columns = MAP_W;
-  let rows = MAP_H;
-  let startX = 0;
-  let startY = 0;
-
-  if (zoom > 1) {
-    const availableWidth = canvas.clientWidth || 320;
-    columns = Math.max(1, Math.min(MAP_W, Math.floor(availableWidth / tileSize)));
-    rows = Math.max(1, Math.min(MAP_H, Math.round((columns * MAP_H) / MAP_W)));
-    startX = Math.max(0, Math.min(MAP_W - columns, p.x - Math.floor(columns / 2)));
-    startY = Math.max(0, Math.min(MAP_H - rows, p.y - Math.floor(rows / 2)));
-  }
-
-  const width = columns * tileSize;
-  const height = rows * tileSize;
+  const availableWidth = canvas.clientWidth || 320;
+  const maxZoomTileSize = TILE_SIZE * ZOOM_LEVELS[ZOOM_LEVELS.length - 1];
+  const maxZoomColumns = Math.max(1, Math.min(MAP_W, Math.floor(availableWidth / maxZoomTileSize)));
+  const maxScale = MAP_W / maxZoomColumns;
+  const scale = Math.pow(maxScale, zoomIndex / (ZOOM_LEVELS.length - 1));
+  const columns = Math.max(1, Math.min(MAP_W, Math.round(MAP_W / scale)));
+  const rows = Math.max(1, Math.min(MAP_H, Math.round((columns * MAP_H) / MAP_W)));
+  const tileSize = (MAP_W * TILE_SIZE) / columns;
+  const startX = Math.max(0, Math.min(MAP_W - columns, p.x - Math.floor(columns / 2)));
+  const startY = Math.max(0, Math.min(MAP_H - rows, p.y - Math.floor(rows / 2)));
+  const width = MAP_W * TILE_SIZE;
+  const height = Math.round(rows * tileSize);
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
   const ctx = canvas.getContext('2d');
@@ -102,7 +100,7 @@ export function render(game, els) {
     `Armure : ${p.armor ? p.armor.name : 'aucune'}  ` +
     `Danger ${game.danger}  Tour ${game.turn}`;
 
-  renderMap(game, els.map, els.zoom);
+  renderMap(game, els.map, els.zoomIndex);
 
   const inv = p.inventory;
   els.inventory.innerHTML =

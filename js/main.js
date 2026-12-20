@@ -1,34 +1,33 @@
 import { Game } from './game.js';
-import { render } from './render.js';
+import { render, ZOOM_LEVELS } from './render.js';
 import { attachInput } from './input.js';
 import { getPseudo, setPseudo, loadStats, recordSession, journalToText } from './storage.js';
 
 const $ = (sel) => document.querySelector(sel);
-const MIN_ZOOM = 1;
-const MAX_ZOOM = 4;
-const DEFAULT_MOBILE_ZOOM = 2;
+const MAX_ZOOM_INDEX = ZOOM_LEVELS.length - 1;
 
 let game = null;
 let paused = false;
-let zoom = null;
+let zoomIndex = null;
 let throwMode = null; // null | 'pick-item' : le lancer part dans la direction courante du perso
 
-function currentZoom() {
-  return zoom ?? (window.matchMedia('(max-width: 720px)').matches ? DEFAULT_MOBILE_ZOOM : MIN_ZOOM);
+function currentZoomIndex() {
+  return zoomIndex ?? (window.matchMedia('(max-width: 720px)').matches ? MAX_ZOOM_INDEX : 0);
 }
 
 function els() {
-  const level = currentZoom();
+  const index = currentZoomIndex();
+  const level = String(ZOOM_LEVELS[index]).replace('.', ',');
   const label = `Zoom : ${level}×`;
   if ($('#zoom-level').textContent !== label) $('#zoom-level').textContent = label;
-  $('[data-zoom="-1"]').disabled = level <= MIN_ZOOM;
-  $('[data-zoom="1"]').disabled = level >= MAX_ZOOM;
-  return { stats: $('#stats'), map: $('#map'), inventory: $('#inventory'), log: $('#log'), zoom: level };
+  $('[data-zoom="-1"]').disabled = index <= 0;
+  $('[data-zoom="1"]').disabled = index >= MAX_ZOOM_INDEX;
+  return { stats: $('#stats'), map: $('#map'), inventory: $('#inventory'), log: $('#log'), zoomIndex: index };
 }
 
 function changeZoom(increment) {
   if (!game) return;
-  zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, currentZoom() + increment));
+  zoomIndex = Math.max(0, Math.min(MAX_ZOOM_INDEX, currentZoomIndex() + increment));
   render(game, els());
 }
 
