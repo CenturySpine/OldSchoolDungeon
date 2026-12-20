@@ -67,8 +67,8 @@ function startNew() {
   game = new Game();
   throwMode = null;
   hidePause();
-  render(game, els());
   show('#screen-game');
+  render(game, els());
 }
 
 function continueGame() {
@@ -80,8 +80,8 @@ function continueGame() {
   game = g;
   throwMode = null;
   hidePause();
-  render(game, els());
   show('#screen-game');
+  render(game, els());
 }
 
 function enterThrowMode() {
@@ -284,6 +284,12 @@ $('#btn-end-menu').addEventListener('click', () => {
   $('#end').classList.add('hidden');
   show('#screen-menu');
   refreshMenu();
+});
+
+window.addEventListener('resize', () => {
+  if (game && !$('#screen-game').classList.contains('hidden')) {
+    render(game, els());
+  }
 });
 
 refreshMenu();
