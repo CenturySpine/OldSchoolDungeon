@@ -1,4 +1,4 @@
-const CACHE = 'osd-v4';
+const CACHE = 'osd-v5';
 const ASSETS = [
   './',
   'index.html',

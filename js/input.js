@@ -1,4 +1,4 @@
-export function attachInput({ onMove, onWait, onMenu, onUse, onThrow, onToggleLog, onExport }) {
+export function attachInput({ onMove, onWait, onMenu, onUse, onThrow, onToggleLog, onExport, onZoom }) {
   const moves = {
     ArrowUp: [0, -1],
     ArrowDown: [0, 1],
@@ -37,6 +37,12 @@ export function attachInput({ onMove, onWait, onMenu, onUse, onThrow, onToggleLo
     } else if (k === 'e') {
       e.preventDefault();
       onExport();
+    } else if (!e.ctrlKey && !e.metaKey && (k === '-' || k === '_')) {
+      e.preventDefault();
+      onZoom(-1);
+    } else if (!e.ctrlKey && !e.metaKey && (k === '+' || k === '=')) {
+      e.preventDefault();
+      onZoom(1);
     } else if (k === 'Escape') {
       e.preventDefault();
       onMenu();
@@ -81,6 +87,12 @@ export function attachInput({ onMove, onWait, onMenu, onUse, onThrow, onToggleLo
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       onExport();
+    });
+  });
+  document.querySelectorAll('[data-zoom]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      onZoom(Number(btn.dataset.zoom));
     });
   });
 }

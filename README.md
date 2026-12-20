@@ -28,7 +28,7 @@ Sur téléphone, utilisez « Ajouter à l’écran d’accueil » pour installer
 - **Menu principal**, **sauvegarde / rechargement** dans le `localStorage` (auto à chaque tour + bouton « Sauvegarder » dans le menu pause)
 - **Journal complet** de la partie (inputs, déplacements, rencontres, pickups, combats avec dégâts/résistance/PV, FOV, IA) avec deux niveaux — standard / détaillé (`l`) — et **export en fichier texte** (`e`) ; en fin de partie, on reste sur l’écran de jeu avec uniquement les options hors-jeu
 - **Pseudo obligatoire** à l’ouverture, stocké localement ; **statistiques des 20 dernières sessions** (résultat, niveau, tués, tours, durée) avec rotation quand la liste est pleine, consultables depuis le menu
-- Contrôles **clavier** (flèches, ZQSD/WASD, `.` attendre, `Échap` menu) et **tactile** (pavé directionnel) ; sur mobile, la carte est agrandie et centrée sur le personnage
+- Contrôles **clavier** (flèches, ZQSD/WASD, `.` attendre, `Échap` menu) et **tactile** (pavé directionnel) ; zoom réglable par incrément de **1× à 4×** avec les boutons `−` / `+` ou les touches `-` / `+` (2× par défaut sur mobile, carte recentrée sur le personnage)
 
 ## Stack technique
 

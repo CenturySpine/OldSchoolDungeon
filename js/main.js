@@ -4,13 +4,32 @@ import { attachInput } from './input.js';
 import { getPseudo, setPseudo, loadStats, recordSession, journalToText } from './storage.js';
 
 const $ = (sel) => document.querySelector(sel);
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 4;
+const DEFAULT_MOBILE_ZOOM = 2;
 
 let game = null;
 let paused = false;
+let zoom = null;
 let throwMode = null; // null | 'pick-item' : le lancer part dans la direction courante du perso
 
+function currentZoom() {
+  return zoom ?? (window.matchMedia('(max-width: 720px)').matches ? DEFAULT_MOBILE_ZOOM : MIN_ZOOM);
+}
+
 function els() {
-  return { stats: $('#stats'), map: $('#map'), inventory: $('#inventory'), log: $('#log') };
+  const level = currentZoom();
+  const label = `Zoom : ${level}×`;
+  if ($('#zoom-level').textContent !== label) $('#zoom-level').textContent = label;
+  $('[data-zoom="-1"]').disabled = level <= MIN_ZOOM;
+  $('[data-zoom="1"]').disabled = level >= MAX_ZOOM;
+  return { stats: $('#stats'), map: $('#map'), inventory: $('#inventory'), log: $('#log'), zoom: level };
+}
+
+function changeZoom(increment) {
+  if (!game) return;
+  zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, currentZoom() + increment));
+  render(game, els());
 }
 
 function show(id) {
@@ -213,6 +232,7 @@ attachInput({
     if (!game) return;
     exportJournal();
   },
+  onZoom: changeZoom,
 });
 
 $('#inventory').addEventListener('click', (e) => {

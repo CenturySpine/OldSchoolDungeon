@@ -40,16 +40,15 @@ function getSprite(name, explored = false) {
   return canvas;
 }
 
-function renderMap(game, canvas) {
+function renderMap(game, canvas, zoom) {
   const p = game.player;
-  const mobile = window.matchMedia('(max-width: 720px)').matches;
-  const tileSize = TILE_SIZE * (mobile ? 2 : 1);
+  const tileSize = TILE_SIZE * zoom;
   let columns = MAP_W;
   let rows = MAP_H;
   let startX = 0;
   let startY = 0;
 
-  if (mobile) {
+  if (zoom > 1) {
     const availableWidth = canvas.clientWidth || 320;
     columns = Math.max(1, Math.min(MAP_W, Math.floor(availableWidth / tileSize)));
     rows = Math.max(1, Math.min(MAP_H, Math.round((columns * MAP_H) / MAP_W)));
@@ -103,7 +102,7 @@ export function render(game, els) {
     `Armure : ${p.armor ? p.armor.name : 'aucune'}  ` +
     `Danger ${game.danger}  Tour ${game.turn}`;
 
-  renderMap(game, els.map);
+  renderMap(game, els.map, els.zoom);
 
   const inv = p.inventory;
   els.inventory.innerHTML =

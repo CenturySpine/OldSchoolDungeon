@@ -53,6 +53,7 @@
         <p>Explorez le donjon généré aléatoirement à chaque partie, combattez les monstres et trouvez l’escalier.</p>
         <ul>
           <li><b>Déplacement :</b> flèches, ZQSD / WASD, ou pavé tactile</li>
+          <li><b>Zoom :</b> boutons <kbd>−</kbd> / <kbd>+</kbd> ou touches <kbd>-</kbd> / <kbd>+</kbd>, par incrément de 1× entre 1× (carte entière) et 4× ; 2× par défaut sur mobile.</li>
           <li><b>Attendre un tour :</b> <kbd>.</kbd> ou le bouton « . »</li>
           <li><b>Menu pause :</b> <kbd>Échap</kbd> ou ☰ (sauvegarde, nouvelle partie…)</li>
           <li><b>Légende :</b> votre personnage est humanoïde, chaque monstre possède une silhouette monochrome distincte et la sortie prend la forme d’un escalier.</li>
@@ -82,6 +83,11 @@
           <button data-wait class="wait" aria-label="attendre">.</button>
           <button data-move="1,0" class="right" aria-label="droite">▶</button>
           <button data-move="0,1" class="down" aria-label="bas">▼</button>
+        </div>
+        <div class="zoom-controls" role="group" aria-label="Zoom de la carte">
+          <button data-zoom="-1" aria-label="Dézoomer d’un incrément">−</button>
+          <span id="zoom-level" aria-live="polite">Zoom : 1×</span>
+          <button data-zoom="1" aria-label="Zoomer d’un incrément">+</button>
         </div>
         <button data-throw class="throw-btn">🎯 Lancer</button>
         <button data-logtoggle>Journal : standard</button>
